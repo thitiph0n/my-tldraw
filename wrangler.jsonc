@@ -11,9 +11,37 @@
 		"nodejs_compat",
 		"global_fetch_strictly_public"
 	],
+	// D1 database bindings (merged from wrangler.toml)
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "my-tldraw-dev",
+			"database_id": "681919dc-5d63-4624-8949-d5db59354afc",
+			"migrations_dir": "drizzle"
+		}
+	],
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".open-next/assets"
+	},
+	// Environment variables
+	"vars": {
+		"NODE_ENV": "development"
+	},
+	"env": {
+		"production": {
+			"vars": {
+				"NODE_ENV": "production"
+			},
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "my-tldraw-prod",
+					"database_id": "your-d1-database-id",
+					"migrations_dir": "drizzle"
+				}
+			]
+		}
 	},
 	"observability": {
 		"enabled": true

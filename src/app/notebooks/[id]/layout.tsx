@@ -1,0 +1,78 @@
+import { notFound, redirect } from 'next/navigation'
+import { auth } from '@/lib/auth'
+import { getDbFromContext } from '@/lib/db-utils'
+import { projects } from '@/lib/db-schema'
+import { eq, and } from 'drizzle-orm'
+import { NotebooksNav } from '@/components/notebooks/nav'
+import { DrawingCanvas } from '@/components/drawing/canvas'
+
+// This component renders the drawing canvas outside the layout
+function DrawingView({ item }: { item: any }) {
+  // Parse JSON data if it exists
+  let initialData = null
+  if (item.data) {
+    try {
+      initialData = typeof item.data === 'string' ? JSON.parse(item.data) : item.data
+    } catch (error) {
+      console.error('Error parsing drawing data:', error)
+      initialData = null
+    }
+  }
+
+  return (
+    <div className="h-screen w-screen">
+      <DrawingCanvas 
+        projectId={item.id}
+        initialData={initialData}
+        projectName={item.name}
+      />
+    </div>
+  )
+}
+
+interface NotebookLayoutProps {
+  children: React.ReactNode
+  params: Promise<{
+    id: string
+  }>
+}
+
+export default async function NotebookLayout({ children, params }: NotebookLayoutProps) {
+  const { id } = await params
+  const session = await auth()
+
+  if (!session?.user?.id) {
+    redirect('/auth/signin')
+  }
+
+  const db = getDbFromContext()
+  // Get the item to check its type
+  const [item] = await db
+    .select()
+    .from(projects)
+    .where(
+      and(
+        eq(projects.id, id),
+        eq(projects.userId, session.user.id)
+      )
+    )
+
+  if (!item) {
+    notFound()
+  }
+
+  // If it's a drawing, render the canvas directly and ignore the page component
+  if (item.type === 'drawing') {
+    return <DrawingView item={item} />
+  }
+
+  // For folders, use the standard notebooks layout and render the page component
+  return (
+    <>
+      <NotebooksNav user={session.user} />
+      <main className="container mx-auto px-4 py-8">
+        {children}
+      </main>
+    </>
+  )
+}
