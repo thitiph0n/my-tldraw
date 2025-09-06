@@ -10,10 +10,6 @@ export default async function ProjectsPage() {
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  console.log('=== ProjectsPage Debug ===');
-  console.log('User ID:', session.user.id);
-  console.log('User:', session.user);
-
   const db = getDbFromContext();
 
   try {
@@ -22,8 +18,6 @@ export default async function ProjectsPage() {
       .from(projects)
       .where(eq(projects.userId, session.user.id))
       .orderBy(desc(projects.updatedAt));
-
-    console.log('Found projects:', userProjects.length);
 
     const serializedProjects = userProjects.map((project) => ({
       ...project,

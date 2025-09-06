@@ -17,7 +17,7 @@ export async function auth(): Promise<{ user: User } | null> {
   // In development, return mock user
   if (process.env.NODE_ENV === 'development') {
     const devUser = {
-      id: 'dev_user_1',
+      id: 'dev-user-1',
       email: 'dev@example.com',
       name: 'Development User',
       image: null as string | null,
