@@ -7,6 +7,7 @@ declare namespace Cloudflare {
 		NEXTJS_ENV: string;
 		DB: D1Database;
 		ASSETS: Fetcher;
+		ASSETS_BUCKET: R2Bucket;
 	}
 }
 interface CloudflareEnv extends Cloudflare.Env {}

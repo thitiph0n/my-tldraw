@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth';
 import { assets } from '@/lib/db';
 import { generateKebabId } from '@/lib/id';
 import { getDbFromContext } from '@/lib/db-utils';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,32 +46,106 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // For now, we'll convert to base64 and store inline
-    // In production, you'd upload to Cloudflare R2
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64 = `data:${file.type};base64,${buffer.toString('base64')}`;
-
-    // Save asset record
+    // Upload to Cloudflare R2
     const assetId = generateKebabId();
-    const db = getDbFromContext();
-    await db.insert(assets).values({
-      id: assetId,
-      projectId,
-      userId: session.user.id,
-      fileName: file.name,
-      fileType: file.type,
-      fileSize: file.size,
-      url: base64, // In production, this would be the R2 URL
-    });
+    const fileExtension = file.name.split('.').pop() || '';
+    const objectKey = `${projectId}/${assetId}.${fileExtension}`;
+    
+    // Get R2 bucket from Cloudflare context
+    const { env } = getCloudflareContext();
+    const r2Bucket = env?.ASSETS_BUCKET;
+    
+    if (!r2Bucket || process.env.NODE_ENV === 'development') {
+      // Use base64 in development or if R2 not available
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+      const base64 = `data:${file.type};base64,${buffer.toString('base64')}`;
+      
+      const db = getDbFromContext();
+      await db.insert(assets).values({
+        id: assetId,
+        projectId,
+        userId: session.user.id,
+        fileName: file.name,
+        fileType: file.type,
+        fileSize: file.size,
+        url: base64,
+      });
 
-    return NextResponse.json({
-      id: assetId,
-      src: base64,
-      name: file.name,
-      type: file.type,
-      size: file.size,
-    });
+      return NextResponse.json({
+        id: assetId,
+        url: base64,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+      });
+    }
+
+    try {
+      // Upload to R2
+      const bytes = await file.arrayBuffer();
+      await r2Bucket.put(objectKey, bytes, {
+        httpMetadata: {
+          contentType: file.type,
+          cacheControl: 'public, max-age=31536000', // Cache for 1 year
+        },
+        customMetadata: {
+          projectId,
+          userId: session.user.id,
+          originalName: file.name,
+        }
+      });
+
+      // Generate private access URL through our API (no custom domain needed)
+      const privateUrl = `/api/assets/${assetId}`;
+      console.log('Generated private asset URL:', privateUrl);
+
+      // Save asset record
+      const db = getDbFromContext();
+      await db.insert(assets).values({
+        id: assetId,
+        projectId,
+        userId: session.user.id,
+        fileName: file.name,
+        fileType: file.type,
+        fileSize: file.size,
+        url: privateUrl,
+      });
+
+      return NextResponse.json({
+        id: assetId,
+        url: privateUrl,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+      });
+    } catch (error) {
+      console.error('R2 upload failed:', error);
+      
+      // Fallback to base64 if R2 upload fails
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+      const base64 = `data:${file.type};base64,${buffer.toString('base64')}`;
+      
+      const db = getDbFromContext();
+      await db.insert(assets).values({
+        id: assetId,
+        projectId,
+        userId: session.user.id,
+        fileName: file.name,
+        fileType: file.type,
+        fileSize: file.size,
+        url: base64,
+      });
+
+      return NextResponse.json({
+        id: assetId,
+        url: base64,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+      });
+    }
   } catch (error) {
     console.error('Upload asset error:', error);
     return NextResponse.json(

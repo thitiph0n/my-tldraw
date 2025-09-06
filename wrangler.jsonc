@@ -21,6 +21,13 @@
 			"migrations_dir": "drizzle"
 		}
 	],
+	"r2_buckets": [
+		{
+			"binding": "ASSETS_BUCKET",
+			"bucket_name": "my-tldraw-assets",
+			"preview_bucket_name": "my-tldraw-assets-dev"
+		}
+	],
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".open-next/assets"
@@ -42,6 +49,13 @@
 					"database_name": "my-tldraw-prod",
 					"database_id": "b87c421b-613b-4a14-9128-23e4973a8f17",
 					"migrations_dir": "drizzle"
+				}
+			],
+			"r2_buckets": [
+				{
+					"binding": "ASSETS_BUCKET",
+					"bucket_name": "my-tldraw-assets",
+					"preview_bucket_name": "my-tldraw-assets-dev"
 				}
 			]
 		}

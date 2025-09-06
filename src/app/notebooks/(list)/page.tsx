@@ -5,6 +5,12 @@ import { getDbFromContext } from '@/lib/db-utils';
 import { projects } from '@/lib/db-schema';
 import { eq, desc } from 'drizzle-orm';
 import ProjectsListClient from '@/app/notebooks/(list)/projects-list-client';
+import { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: "Notebooks • Draw • Thitiphon",
+  description: "Manage your drawing projects and notebooks. Create, organize, and access your digital drawings with cloud synchronization.",
+};
 
 export default async function ProjectsPage() {
   const session = await auth();

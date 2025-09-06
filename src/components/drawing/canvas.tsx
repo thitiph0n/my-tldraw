@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { Tldraw, useEditor } from 'tldraw'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Tldraw, useEditor, TLAssetStore } from 'tldraw'
 import { useRouter } from 'next/navigation'
+import { SaveIcon, PencilIcon, CheckIcon, XIcon } from 'lucide-react'
 import 'tldraw/tldraw.css'
 
 interface DrawingCanvasProps {
@@ -15,9 +16,75 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  
+  const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null)
+  const [isEditingName, setIsEditingName] = useState(false)
+  const [editedName, setEditedName] = useState(projectName)
 
   const [editorRef, setEditorRef] = useState<any>(null)
+
+  // Custom asset store for R2 uploads - memoized to prevent re-creation
+  const assetStore: TLAssetStore = useMemo(() => ({
+    async upload(asset, file, abortSignal) {
+      console.log('Uploading asset to R2:', file.name)
+      
+      // Check if operation was cancelled
+      if (abortSignal?.aborted) {
+        throw new Error('Upload cancelled')
+      }
+      
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('projectId', projectId)
+      
+      try {
+        const response = await fetch('/api/assets/upload', {
+          method: 'POST',
+          body: formData,
+          signal: abortSignal, // Pass abort signal to fetch
+        })
+        
+        if (!response.ok) {
+          throw new Error(`Upload failed: ${response.statusText}`)
+        }
+        
+        const result = await response.json()
+        console.log('Asset uploaded successfully:', result.url)
+        
+        return { 
+          src: result.url,
+          meta: { 
+            uploadedAt: Date.now(),
+            projectId: projectId 
+          }
+        }
+      } catch (error: any) {
+        if (error.name === 'AbortError' || abortSignal?.aborted) {
+          throw new Error('Upload cancelled')
+        }
+        
+        console.error('Failed to upload asset:', error)
+        
+        // Fallback to base64 instead of throwing
+        try {
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result as string)
+            reader.onerror = reject
+            reader.readAsDataURL(file)
+          })
+          
+          return { src: base64 }
+        } catch (fallbackError) {
+          console.error('Fallback base64 conversion failed:', fallbackError)
+          throw new Error('Asset upload failed completely')
+        }
+      }
+    },
+
+    resolve(asset) {
+      return asset.props.src || null
+    }
+  }), [projectId])
 
   // Auto-save functionality
   const handleAutoSave = useCallback(async () => {
@@ -36,10 +103,55 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
           data: snapshot,
         }),
       })
+      setLastSyncTime(new Date())
     } catch (error) {
       console.error('Failed to save drawing:', error)
     }
   }, [projectId, editorRef])
+
+  // Handle name editing
+  const handleStartEditing = () => {
+    setIsEditingName(true)
+    setEditedName(projectName)
+  }
+
+  const handleSaveName = async () => {
+    if (!editedName.trim()) return
+    
+    try {
+      const response = await fetch(`/api/projects/${projectId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: editedName.trim(),
+        }),
+      })
+      
+      if (response.ok) {
+        setIsEditingName(false)
+        // You might want to update the URL or refresh the page to reflect the new name
+      } else {
+        console.error('Failed to update project name')
+      }
+    } catch (error) {
+      console.error('Error updating project name:', error)
+    }
+  }
+
+  const handleCancelEditing = () => {
+    setIsEditingName(false)
+    setEditedName(projectName)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSaveName()
+    } else if (e.key === 'Escape') {
+      handleCancelEditing()
+    }
+  }
 
   // Set up auto-save interval
   useEffect(() => {
@@ -53,10 +165,10 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (isLoading) {
-        setError('Drawing canvas failed to load. Please refresh the page.')
+        setError('Drawing canvas failed to load. This might be due to network issues with tldraw CDN. Please check your internet connection and refresh the page.')
         setIsLoading(false)
       }
-    }, 10000) // 10 second timeout
+    }, 15000) // 15 second timeout for CDN issues
 
     return () => clearTimeout(timeout)
   }, [isLoading])
@@ -103,19 +215,60 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
         <div className="flex items-center space-x-4">
           <button
             onClick={() => router.push('/notebooks')}
-            className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+            className="text-blue-600 hover:text-blue-800 text-sm font-medium cursor-pointer"
           >
             ← Back to Notebooks
           </button>
-          <h1 className="text-lg font-semibold text-gray-900">{projectName}</h1>
+          <div className="flex items-center space-x-2 h-8">
+            {isEditingName ? (
+              <div className="flex items-center space-x-2">
+                <input
+                  type="text"
+                  value={editedName}
+                  onChange={(e) => setEditedName(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  className="text-lg font-semibold text-gray-900 border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-blue-500 h-8"
+                  autoFocus
+                />
+                <button
+                  onClick={handleSaveName}
+                  className="text-green-600 hover:text-green-800 cursor-pointer flex items-center justify-center h-8 w-8"
+                >
+                  <CheckIcon className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={handleCancelEditing}
+                  className="text-red-600 hover:text-red-800 cursor-pointer flex items-center justify-center h-8 w-8"
+                >
+                  <XIcon className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <>
+                <h1 className="text-lg font-semibold text-gray-900 h-8 flex items-center">{editedName}</h1>
+                <button
+                  onClick={handleStartEditing}
+                  className="text-gray-400 hover:text-gray-600 cursor-pointer flex items-center justify-center h-8 w-8"
+                >
+                  <PencilIcon className="w-4 h-4" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
         
         <div className="flex items-center space-x-3">
+          {lastSyncTime && (
+            <span className="text-xs text-gray-500">
+              Last saved: {lastSyncTime.toLocaleTimeString()}
+            </span>
+          )}
           <button
             onClick={handleAutoSave}
-            className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+            className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center space-x-2 cursor-pointer"
           >
-            Save
+            <SaveIcon className="w-4 h-4" />
+            <span>Save</span>
           </button>
         </div>
       </div>
@@ -137,7 +290,12 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
           </div>
         ) : (
           <Tldraw
+            assets={assetStore}
             onMount={handleMount}
+            options={{
+              maxImageDimension: 5000,
+              maxAssetSize: 10 * 1024 * 1024, // 10MB
+            }}
           />
         )}
       </div>

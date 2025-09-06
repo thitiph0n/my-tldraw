@@ -3,6 +3,12 @@ import { auth } from '@/lib/auth';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { PencilIcon, FolderIcon, ArrowRightIcon } from 'lucide-react';
+import { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: "Draw • Thitiphon",
+  description: "A web-based drawing application with cloud synchronization. Create, organize, and collaborate on digital drawings with seamless cloud backup.",
+};
 
 export default async function Home() {
   const session = await auth();

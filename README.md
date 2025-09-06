@@ -48,6 +48,7 @@ CLOUDFLARE_BUCKET_NAME=your-r2-bucket-name
 ### 2. Database Setup (Cloudflare D1)
 
 1. Create a D1 database:
+
 ```bash
 # Create production database
 wrangler d1 create my-tldraw-prod
@@ -58,6 +59,7 @@ wrangler d1 create my-tldraw-dev
 
 2. Update `wrangler.toml` with your database IDs
 3. Run migrations:
+
 ```bash
 # Generate migrations
 pnpm drizzle-kit generate
