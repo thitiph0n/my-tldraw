@@ -11,6 +11,7 @@
 		"nodejs_compat",
 		"global_fetch_strictly_public"
 	],
+	"account_id": "8dc3e460603132e43f045b89b8319307",
 	// D1 database bindings (merged from wrangler.toml)
 	"d1_databases": [
 		{
@@ -26,18 +27,20 @@
 	},
 	// Environment variables
 	"vars": {
-		"NODE_ENV": "development"
+		"NODE_ENV": "development",
+		"NEXTAUTH_URL": "https://draw.thitiphon.me"
 	},
 	"env": {
 		"production": {
 			"vars": {
-				"NODE_ENV": "production"
+				"NODE_ENV": "production",
+				"NEXTAUTH_URL": "https://draw.thitiphon.me"
 			},
 			"d1_databases": [
 				{
 					"binding": "DB",
 					"database_name": "my-tldraw-prod",
-					"database_id": "your-d1-database-id",
+					"database_id": "b87c421b-613b-4a14-9128-23e4973a8f17",
 					"migrations_dir": "drizzle"
 				}
 			]

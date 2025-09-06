@@ -79,8 +79,6 @@ export default async function NewProjectPage({
       parentId: parentId || null,
       type,
       data: type === 'drawing' ? null : null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
     });
 
     redirect(`/notebooks/${projectId}`);

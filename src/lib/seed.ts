@@ -10,12 +10,11 @@ export async function seedDatabase() {
     if (existingUsers.length === 0) {
       // Insert development user
       await db.insert(users).values({
-        id: 'dev-user-1',
+        id: 'dev_user_1',
         email: 'dev@example.com',
         name: 'Development User',
         image: null,
         emailVerified: null,
-        createdAt: new Date(),
       });
       console.log('✅ Development user seeded');
     } else {

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { signOut } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import type { User } from '@/lib/auth';
 
@@ -32,12 +31,8 @@ export function NotebooksNav({ user }: NotebooksNavProps) {
               />
             )}
 
-            <form
-              action={async () => {
-                'use server';
-                await signOut({ redirectTo: '/' });
-              }}
-            >
+            <form action="/api/auth/signout" method="post">
+              <input type="hidden" name="callbackUrl" value="/" />
               <Button variant="ghost" size="sm" type="submit">
                 Sign Out
               </Button>

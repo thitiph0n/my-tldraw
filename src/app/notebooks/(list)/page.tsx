@@ -10,22 +10,37 @@ export default async function ProjectsPage() {
   const session = await auth();
   if (!session?.user?.id) return null;
 
+  console.log('=== ProjectsPage Debug ===');
+  console.log('User ID:', session.user.id);
+  console.log('User:', session.user);
+
   const db = getDbFromContext();
-  const userProjects = await db
-    .select()
-    .from(projects)
-    .where(eq(projects.userId, session.user.id))
-    .orderBy(desc(projects.updatedAt));
 
-  const serializedProjects = userProjects.map((project) => ({
-    ...project,
-    createdAt: project.createdAt
-      ? new Date(project.createdAt).toISOString()
-      : null,
-    updatedAt: project.updatedAt
-      ? new Date(project.updatedAt).toISOString()
-      : null,
-  }));
+  try {
+    const userProjects = await db
+      .select()
+      .from(projects)
+      .where(eq(projects.userId, session.user.id))
+      .orderBy(desc(projects.updatedAt));
 
-  return <ProjectsListClient initialProjects={serializedProjects} />;
+    console.log('Found projects:', userProjects.length);
+
+    const serializedProjects = userProjects.map((project) => ({
+      ...project,
+      createdAt: project.createdAt
+        ? new Date(project.createdAt).toISOString()
+        : null,
+      updatedAt: project.updatedAt
+        ? new Date(project.updatedAt).toISOString()
+        : null,
+    }));
+
+    return <ProjectsListClient initialProjects={serializedProjects} />;
+  } catch (error) {
+    console.error('Database query error:', error);
+    console.error('User ID that caused error:', session.user.id);
+
+    // Return empty list on error
+    return <ProjectsListClient initialProjects={[]} />;
+  }
 }

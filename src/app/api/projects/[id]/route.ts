@@ -4,11 +4,7 @@ import { projects } from '@/lib/db';
 import { eq, and } from 'drizzle-orm';
 import { getDbFromContext } from '@/lib/db-utils';
 
-interface RouteContext {
-  params: { id: string };
-}
-
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+export async function PATCH(request: NextRequest, { params }: any) {
   try {
     const session = await auth();
     if (!session?.user?.id) {

@@ -8,6 +8,13 @@
       "when": 1757087869025,
       "tag": "0000_loud_angel",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1757094781889,
+      "tag": "0001_charming_wrecker",
+      "breakpoints": true
     }
   ]
 }

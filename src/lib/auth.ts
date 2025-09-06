@@ -1,7 +1,9 @@
-// Simplified auth implementation for D1 (mock only for now)
+// Server-only auth utilities (no window usage here)
 import { getDbFromContext } from './db-utils';
 import { users } from './db-schema';
 import { eq } from 'drizzle-orm';
+import { cookies } from 'next/headers';
+import { getSessionFromToken } from './auth-cloudflare';
 
 export interface User {
   id: string;
@@ -10,18 +12,16 @@ export interface User {
   image?: string | null;
 }
 
-// Mock auth functions for development - replace with real auth in production
+// Returns the current user session
 export async function auth(): Promise<{ user: User } | null> {
-  // For development, return a mock user
-  // In production, implement proper session management
+  // In development, return mock user
   if (process.env.NODE_ENV === 'development') {
     const devUser = {
-      id: 'dev-user-1',
+      id: 'dev_user_1',
       email: 'dev@example.com',
       name: 'Development User',
       image: null as string | null,
     };
-    // Best-effort ensure the user exists in DB (foreign keys depend on it)
     try {
       const db = getDbFromContext();
       const existing = await db
@@ -36,43 +36,61 @@ export async function auth(): Promise<{ user: User } | null> {
           name: devUser.name,
           image: devUser.image,
           emailVerified: null,
-          createdAt: new Date(),
         });
       }
-    } catch (e) {
-      // Ignore if context not available (e.g. during static build)
+    } catch (_) {
+      // Ignore if context not available
     }
     return { user: devUser };
   }
-  return null;
-}
 
-export async function signIn(
-  provider: string,
-  options?: { redirectTo?: string }
-) {
-  // Mock sign in - implement OAuth in production
-  if (provider === 'google') {
-    // Redirect to Google OAuth
-    const redirectUrl = options?.redirectTo || '/dashboard';
-    window.location.href = `/api/auth/signin?provider=google&redirectTo=${encodeURIComponent(
-      redirectUrl
-    )}`;
+  // In production, check for real session
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get('session-token')?.value;
+
+    if (!token) {
+      return null;
+    }
+
+    const user = await getSessionFromToken(token);
+    if (!user) {
+      return null;
+    }
+
+    // Ensure user exists in database
+    try {
+      const db = getDbFromContext();
+      const existing = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .limit(1);
+
+      if (existing.length === 0) {
+        await db.insert(users).values({
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.image,
+          emailVerified: null,
+        });
+      }
+    } catch (_) {
+      // Ignore database errors
+    }
+
+    return { user };
+  } catch (_) {
+    return null;
   }
 }
 
-export async function signOut(options?: { redirectTo?: string }) {
-  // Mock sign out
-  const redirectUrl = options?.redirectTo || '/';
-  window.location.href = redirectUrl;
-}
-
-// Mock handlers for API routes
+// Simple API route handlers (placeholder)
 export const handlers = {
-  GET: async (request: Request) => {
-    return new Response('Auth endpoint', { status: 200 });
-  },
-  POST: async (request: Request) => {
-    return new Response('Auth endpoint', { status: 200 });
-  },
+  GET: async () => new Response('Auth endpoint', { status: 200 }),
+  POST: async () => new Response('Auth endpoint', { status: 200 }),
 };
+
+// Client helpers are in a separate file to avoid accidental SSR window usage
+// Client signIn/signOut come from next-auth config now.
