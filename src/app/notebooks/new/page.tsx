@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Link from 'next/link';
 
 interface NewProjectPageProps {
   searchParams: Promise<{
@@ -49,10 +50,10 @@ export default async function NewProjectPage({
         const row = rows[0];
         if (!row) break;
         breadcrumbs.push({ id: row.id, name: row.name || 'Folder' });
-        currentId = (row as any).parentId as string | null;
+        currentId = (row as { parentId?: string | null }).parentId || null;
       }
       breadcrumbs = breadcrumbs.reverse();
-    } catch (e) {
+    } catch {
       // ignore breadcrumb errors
     }
   }
@@ -88,9 +89,9 @@ export default async function NewProjectPage({
     <div className="max-w-2xl mx-auto">
       {breadcrumbs.length > 0 && (
         <nav className="text-sm mb-4 flex flex-wrap items-center gap-1 text-gray-600">
-          <a href="/notebooks" className="hover:text-blue-600">
+          <Link href="/notebooks" className="hover:text-blue-600">
             Notebooks
-          </a>
+          </Link>
           {breadcrumbs.map((b, i) => (
             <span key={b.id} className="flex items-center gap-1">
               <span>/</span>
@@ -159,7 +160,7 @@ export default async function NewProjectPage({
 
             <div className="flex justify-end space-x-3">
               <Button variant="outline" asChild>
-                <a href="/notebooks">Cancel</a>
+                <Link href="/notebooks">Cancel</Link>
               </Button>
               <Button type="submit">
                 Create {type === 'folder' ? 'Folder' : 'Drawing'}

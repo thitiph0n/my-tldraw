@@ -7,7 +7,7 @@ import { NotebooksNav } from '@/components/notebooks/nav'
 import { DrawingCanvas } from '@/components/drawing/canvas'
 
 // This component renders the drawing canvas outside the layout
-function DrawingView({ item }: { item: any }) {
+function DrawingView({ item }: { item: { id: string; name: string; data?: string | unknown } }) {
   // Parse JSON data if it exists
   let initialData = null
   if (item.data) {

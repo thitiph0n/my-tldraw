@@ -12,8 +12,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = (await request.json()) as { projectId?: string; data?: any };
-    const { projectId, data } = body as { projectId: string; data: any };
+    const body = (await request.json()) as { projectId?: string; data?: unknown };
+    const { projectId, data } = body as { projectId: string; data: unknown };
 
     if (!projectId || !data) {
       return NextResponse.json(

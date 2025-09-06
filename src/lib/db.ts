@@ -1,5 +1,4 @@
 import { drizzle, DrizzleD1Database } from 'drizzle-orm/d1'
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
 
 // Re-export all schema definitions
 export * from './db-schema'

@@ -1,97 +1,104 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Tldraw, useEditor, TLAssetStore } from 'tldraw'
-import { useRouter } from 'next/navigation'
-import { SaveIcon, PencilIcon, CheckIcon, XIcon } from 'lucide-react'
-import 'tldraw/tldraw.css'
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Tldraw, TLAssetStore, Editor, TLStoreSnapshot } from 'tldraw';
+import { useRouter } from 'next/navigation';
+import { SaveIcon, PencilIcon, CheckIcon, XIcon } from 'lucide-react';
+import 'tldraw/tldraw.css';
 
 interface DrawingCanvasProps {
-  projectId: string
-  initialData?: any
-  projectName: string
+  projectId: string;
+  initialData?: TLStoreSnapshot | null;
+  projectName: string;
 }
 
-export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCanvasProps) {
-  const router = useRouter()
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null)
-  const [isEditingName, setIsEditingName] = useState(false)
-  const [editedName, setEditedName] = useState(projectName)
+export function DrawingCanvas({
+  projectId,
+  initialData,
+  projectName,
+}: DrawingCanvasProps) {
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editedName, setEditedName] = useState(projectName);
 
-  const [editorRef, setEditorRef] = useState<any>(null)
+  const [editorRef, setEditorRef] = useState<Editor | null>(null);
 
   // Custom asset store for R2 uploads - memoized to prevent re-creation
-  const assetStore: TLAssetStore = useMemo(() => ({
-    async upload(asset, file, abortSignal) {
-      console.log('Uploading asset to R2:', file.name)
-      
-      // Check if operation was cancelled
-      if (abortSignal?.aborted) {
-        throw new Error('Upload cancelled')
-      }
-      
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('projectId', projectId)
-      
-      try {
-        const response = await fetch('/api/assets/upload', {
-          method: 'POST',
-          body: formData,
-          signal: abortSignal, // Pass abort signal to fetch
-        })
-        
-        if (!response.ok) {
-          throw new Error(`Upload failed: ${response.statusText}`)
+  const assetStore: TLAssetStore = useMemo(
+    () => ({
+      async upload(asset, file, abortSignal) {
+        console.log('Uploading asset to R2:', file.name);
+
+        // Check if operation was cancelled
+        if (abortSignal?.aborted) {
+          throw new Error('Upload cancelled');
         }
-        
-        const result = await response.json()
-        console.log('Asset uploaded successfully:', result.url)
-        
-        return { 
-          src: result.url,
-          meta: { 
-            uploadedAt: Date.now(),
-            projectId: projectId 
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('projectId', projectId);
+
+        try {
+          const response = await fetch('/api/assets/upload', {
+            method: 'POST',
+            body: formData,
+            signal: abortSignal, // Pass abort signal to fetch
+          });
+
+          if (!response.ok) {
+            throw new Error(`Upload failed: ${response.statusText}`);
+          }
+
+          const result = await response.json() as { url: string };
+
+          return {
+            src: result.url,
+            meta: {
+              uploadedAt: Date.now(),
+              projectId: projectId,
+            },
+          };
+        } catch (error: unknown) {
+          const errorObj = error as Error;
+          if (errorObj.name === 'AbortError' || abortSignal?.aborted) {
+            throw new Error('Upload cancelled');
+          }
+
+          console.error('Failed to upload asset:', error);
+
+          // Fallback to base64 instead of throwing
+          try {
+            const base64 = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result as string);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+
+            return { src: base64 };
+          } catch (fallbackError) {
+            console.error('Fallback base64 conversion failed:', fallbackError);
+            throw new Error('Asset upload failed completely');
           }
         }
-      } catch (error: any) {
-        if (error.name === 'AbortError' || abortSignal?.aborted) {
-          throw new Error('Upload cancelled')
-        }
-        
-        console.error('Failed to upload asset:', error)
-        
-        // Fallback to base64 instead of throwing
-        try {
-          const base64 = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onload = () => resolve(reader.result as string)
-            reader.onerror = reject
-            reader.readAsDataURL(file)
-          })
-          
-          return { src: base64 }
-        } catch (fallbackError) {
-          console.error('Fallback base64 conversion failed:', fallbackError)
-          throw new Error('Asset upload failed completely')
-        }
-      }
-    },
+      },
 
-    resolve(asset) {
-      return asset.props.src || null
-    }
-  }), [projectId])
+      resolve(asset) {
+        return asset.props.src || null;
+      },
+    }),
+    [projectId]
+  );
 
   // Auto-save functionality
   const handleAutoSave = useCallback(async () => {
-    if (!editorRef) return
-    
-    const snapshot = editorRef.getSnapshot()
-    
+    if (!editorRef) return;
+
+    const snapshot = editorRef.getSnapshot();
+
     try {
       await fetch('/api/drawings/save', {
         method: 'POST',
@@ -102,22 +109,22 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
           projectId,
           data: snapshot,
         }),
-      })
-      setLastSyncTime(new Date())
+      });
+      setLastSyncTime(new Date());
     } catch (error) {
-      console.error('Failed to save drawing:', error)
+      console.error('Failed to save drawing:', error);
     }
-  }, [projectId, editorRef])
+  }, [projectId, editorRef]);
 
   // Handle name editing
   const handleStartEditing = () => {
-    setIsEditingName(true)
-    setEditedName(projectName)
-  }
+    setIsEditingName(true);
+    setEditedName(projectName);
+  };
 
   const handleSaveName = async () => {
-    if (!editedName.trim()) return
-    
+    if (!editedName.trim()) return;
+
     try {
       const response = await fetch(`/api/projects/${projectId}`, {
         method: 'PATCH',
@@ -127,86 +134,101 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
         body: JSON.stringify({
           name: editedName.trim(),
         }),
-      })
-      
+      });
+
       if (response.ok) {
-        setIsEditingName(false)
+        setIsEditingName(false);
         // You might want to update the URL or refresh the page to reflect the new name
       } else {
-        console.error('Failed to update project name')
+        console.error('Failed to update project name');
       }
     } catch (error) {
-      console.error('Error updating project name:', error)
+      console.error('Error updating project name:', error);
     }
-  }
+  };
 
   const handleCancelEditing = () => {
-    setIsEditingName(false)
-    setEditedName(projectName)
-  }
+    setIsEditingName(false);
+    setEditedName(projectName);
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
-      handleSaveName()
+      handleSaveName();
     } else if (e.key === 'Escape') {
-      handleCancelEditing()
+      handleCancelEditing();
     }
-  }
+  };
 
   // Set up auto-save interval
   useEffect(() => {
-    if (!editorRef) return
-    
-    const interval = setInterval(handleAutoSave, 30000) // Save every 30 seconds
-    return () => clearInterval(interval)
-  }, [handleAutoSave, editorRef])
+    if (!editorRef) return;
+
+    const interval = setInterval(handleAutoSave, 30000); // Save every 30 seconds
+    return () => clearInterval(interval);
+  }, [handleAutoSave, editorRef]);
 
   // Add timeout for loading state
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (isLoading) {
-        setError('Drawing canvas failed to load. This might be due to network issues with tldraw CDN. Please check your internet connection and refresh the page.')
-        setIsLoading(false)
+        setError(
+          'Drawing canvas failed to load. This might be due to network issues with tldraw CDN. Please check your internet connection and refresh the page.'
+        );
+        setIsLoading(false);
       }
-    }, 15000) // 15 second timeout for CDN issues
+    }, 15000); // 15 second timeout for CDN issues
 
-    return () => clearTimeout(timeout)
-  }, [isLoading])
+    return () => clearTimeout(timeout);
+  }, [isLoading]);
 
   // Save on unload
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (editorRef) {
-        handleAutoSave()
+        handleAutoSave();
       }
-    }
+    };
 
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [handleAutoSave, editorRef])
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [handleAutoSave, editorRef]);
 
-  const handleMount = (editor: any) => {
+  // Handle Cmd+S / Ctrl+S keyboard shortcut
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        handleAutoSave();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleAutoSave]);
+
+  const handleMount = (editor: Editor) => {
     try {
-      setEditorRef(editor)
-      
+      setEditorRef(editor);
+
       // Load initial data if available
       if (initialData) {
         try {
-          editor.loadSnapshot(initialData)
+          editor.loadSnapshot(initialData);
         } catch (error) {
-          console.error('Error loading initial data:', error)
-          setError('Failed to load drawing data')
+          console.error('Error loading initial data:', error);
+          setError('Failed to load drawing data');
         }
       }
-      
+
       // Mark as loaded
-      setIsLoading(false)
+      setIsLoading(false);
     } catch (error) {
-      console.error('Error mounting tldraw editor:', error)
-      setError('Failed to initialize drawing canvas')
-      setIsLoading(false)
+      console.error('Error mounting tldraw editor:', error);
+      setError('Failed to initialize drawing canvas');
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <div className="h-full w-full flex flex-col">
@@ -245,7 +267,9 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
               </div>
             ) : (
               <>
-                <h1 className="text-lg font-semibold text-gray-900 h-8 flex items-center">{editedName}</h1>
+                <h1 className="text-lg font-semibold text-gray-900 h-8 flex items-center">
+                  {editedName}
+                </h1>
                 <button
                   onClick={handleStartEditing}
                   className="text-gray-400 hover:text-gray-600 cursor-pointer flex items-center justify-center h-8 w-8"
@@ -256,7 +280,7 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
             )}
           </div>
         </div>
-        
+
         <div className="flex items-center space-x-3">
           {lastSyncTime && (
             <span className="text-xs text-gray-500">
@@ -278,7 +302,9 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
         {error ? (
           <div className="flex items-center justify-center h-full w-full bg-gray-50">
             <div className="text-center">
-              <div className="text-red-600 text-lg font-medium mb-2">Error Loading Canvas</div>
+              <div className="text-red-600 text-lg font-medium mb-2">
+                Error Loading Canvas
+              </div>
               <div className="text-gray-600 mb-4">{error}</div>
               <button
                 onClick={() => window.location.reload()}
@@ -289,16 +315,9 @@ export function DrawingCanvas({ projectId, initialData, projectName }: DrawingCa
             </div>
           </div>
         ) : (
-          <Tldraw
-            assets={assetStore}
-            onMount={handleMount}
-            options={{
-              maxImageDimension: 5000,
-              maxAssetSize: 10 * 1024 * 1024, // 10MB
-            }}
-          />
+          <Tldraw assets={assetStore} onMount={handleMount} />
         )}
       </div>
     </div>
-  )
+  );
 }

@@ -1,6 +1,22 @@
 import NextAuth from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
-import { NextApiRequest, NextApiResponse } from 'next';
+import { Session, Account } from 'next-auth';
+import { JWT } from 'next-auth/jwt';
+
+// Extend the built-in session.user type
+declare module 'next-auth' {
+  interface User {
+    id: string;
+  }
+  interface Session {
+    user: {
+      name?: string | null;
+      email?: string | null;
+      image?: string | null;
+      id: string;
+    };
+  }
+}
 
 // NextAuth v4 configuration for Cloudflare Workers
 export const authOptions = {
@@ -16,13 +32,13 @@ export const authOptions = {
     }),
   ],
   callbacks: {
-    async session({ session, token }: { session: any; token: any }) {
-      if (token?.sub) {
-        (session as any).user = { ...(session.user || {}), id: token.sub };
+    async session({ session, token }: { session: Session; token: JWT }) {
+      if (token?.sub && session.user) {
+        session.user.id = token.sub;
       }
       return session;
     },
-    async jwt({ token, account }: { token: any; account: any }) {
+    async jwt({ token, account }: { token: JWT; account: Account | null }) {
       if (account) {
         token.accessToken = account.access_token;
       }

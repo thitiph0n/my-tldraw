@@ -4,14 +4,14 @@ import { projects } from '@/lib/db';
 import { eq, and } from 'drizzle-orm';
 import { getDbFromContext } from '@/lib/db-utils';
 
-export async function PATCH(request: NextRequest, { params }: any) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = (await request.json()) as {
       name?: string;
       description?: string;

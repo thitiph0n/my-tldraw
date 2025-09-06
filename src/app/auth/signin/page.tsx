@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
-import { Button } from '@/components/ui/button';
 import SignInButton from '@/app/auth/signin/sign-in-button';
 
 export default async function SignInPage() {
