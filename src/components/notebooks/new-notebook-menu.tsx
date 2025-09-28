@@ -14,7 +14,11 @@ interface NewNotebookMenuProps {
   size?: 'default' | 'sm';
 }
 
-export function NewNotebookMenu({ parentId, variant = 'default', size = 'default' }: NewNotebookMenuProps) {
+export function NewNotebookMenu({
+  parentId,
+  variant = 'default',
+  size = 'default',
+}: NewNotebookMenuProps) {
   const parentQuery = parentId ? `&parent=${parentId}` : '';
 
   return (
@@ -31,7 +35,7 @@ export function NewNotebookMenu({ parentId, variant = 'default', size = 'default
             href={`/notebooks/new?type=drawing${parentQuery}`}
             className="flex flex-col gap-0.5"
           >
-            <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
+            <span className="flex items-center gap-2 text-sm font-medium text-foreground">
               <PencilRulerIcon className="w-4 h-4" /> Drawing Canvas
             </span>
             <span className="text-xs text-muted-foreground">
@@ -44,7 +48,7 @@ export function NewNotebookMenu({ parentId, variant = 'default', size = 'default
             href={`/notebooks/new?type=diagram${parentQuery}`}
             className="flex flex-col gap-0.5"
           >
-            <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
+            <span className="flex items-center gap-2 text-sm font-medium text-foreground">
               <WorkflowIcon className="w-4 h-4" /> Mermaid Diagram
             </span>
             <span className="text-xs text-muted-foreground">

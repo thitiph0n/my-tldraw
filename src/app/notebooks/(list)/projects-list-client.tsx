@@ -40,11 +40,11 @@ export default function ProjectsListClient({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">My Notebooks</h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <h1 className="text-2xl font-bold text-foreground">My Notebooks</h1>
+          <p className="text-muted-foreground">
             {filtered.length} total items ({folders.length} folders,{' '}
-            {notebooks.length} notebooks · {drawings.length} drawings · {diagrams.length}{' '}
-            diagrams)
+            {notebooks.length} notebooks · {drawings.length} drawings ·{' '}
+            {diagrams.length} diagrams)
           </p>
         </div>
         <div className="flex space-x-3">
@@ -74,7 +74,7 @@ export default function ProjectsListClient({
         <div className="space-y-8">
           {folders.length > 0 && (
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+              <h2 className="text-lg font-semibold text-foreground mb-4">
                 Folders ({folders.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -92,7 +92,7 @@ export default function ProjectsListClient({
           )}
           {notebooks.length > 0 && (
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+              <h2 className="text-lg font-semibold text-foreground mb-4">
                 Notebooks ({notebooks.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -127,10 +127,10 @@ export default function ProjectsListClient({
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+            <h3 className="text-lg font-medium text-foreground mb-2">
               No notebooks yet
             </h3>
-            <p className="text-gray-600 dark:text-gray-400 mb-6">
+            <p className="text-muted-foreground mb-6">
               Get started by creating your first notebook or organizing with
               folders.
             </p>

@@ -68,8 +68,8 @@ export default async function EditDrawingPage({
   return (
     <div className="max-w-2xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Edit Notebook</h1>
-        <p className="text-gray-600">
+        <h1 className="text-2xl font-bold text-foreground">Edit Notebook</h1>
+        <p className="text-muted-foreground">
           Update the notebook name and description.
         </p>
       </div>

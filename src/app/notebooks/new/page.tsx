@@ -92,7 +92,7 @@ export default async function NewProjectPage({
   return (
     <div className="max-w-2xl mx-auto">
       {breadcrumbs.length > 0 && (
-        <nav className="text-sm mb-4 flex flex-wrap items-center gap-1 text-gray-600">
+        <nav className="text-sm mb-4 flex flex-wrap items-center gap-1 text-muted-foreground">
           <Link href="/notebooks" className="hover:text-blue-600">
             Notebooks
           </Link>
@@ -106,25 +106,35 @@ export default async function NewProjectPage({
                 {b.name}
               </a>
               {i === breadcrumbs.length - 1 && (
-                <span className="text-gray-400">/</span>
+                <span className="opacity-70">/</span>
               )}
             </span>
           ))}
-          <span className="ml-1 text-gray-900 font-medium">
-            New {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'}
+          <span className="ml-1 text-foreground font-medium">
+            New{' '}
+            {type === 'folder'
+              ? 'Folder'
+              : type === 'diagram'
+              ? 'Diagram'
+              : 'Notebook'}
           </span>
         </nav>
       )}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Create New {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'}
+        <h1 className="text-2xl font-bold text-foreground">
+          Create New{' '}
+          {type === 'folder'
+            ? 'Folder'
+            : type === 'diagram'
+            ? 'Diagram'
+            : 'Notebook'}
         </h1>
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           {type === 'folder'
             ? 'Create a folder to organize your notebooks and other folders.'
             : type === 'diagram'
-              ? 'Create a new Mermaid diagram with live previews and cloud storage.'
-              : 'Create a new notebook where you can sketch, diagram, and create.'}
+            ? 'Create a new Mermaid diagram with live previews and cloud storage.'
+            : 'Create a new notebook where you can sketch, diagram, and create.'}
         </p>
       </div>
 
@@ -136,7 +146,12 @@ export default async function NewProjectPage({
           <form action={createProject} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name">
-                {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'} Name *
+                {type === 'folder'
+                  ? 'Folder'
+                  : type === 'diagram'
+                  ? 'Diagram'
+                  : 'Notebook'}{' '}
+                Name *
               </Label>
               <Input
                 id="name"
@@ -145,8 +160,8 @@ export default async function NewProjectPage({
                   type === 'folder'
                     ? 'My Folder'
                     : type === 'diagram'
-                      ? 'Untitled Diagram'
-                      : 'Untitled Notebook'
+                    ? 'Untitled Diagram'
+                    : 'Untitled Notebook'
                 }
                 required
                 className="w-full"
@@ -162,8 +177,8 @@ export default async function NewProjectPage({
                   type === 'folder'
                     ? 'Describe what this folder will contain...'
                     : type === 'diagram'
-                      ? 'Describe your diagram use case...'
-                      : 'Describe your notebook...'
+                    ? 'Describe your diagram use case...'
+                    : 'Describe your notebook...'
                 }
                 rows={3}
                 className="w-full"
@@ -175,7 +190,12 @@ export default async function NewProjectPage({
                 <Link href="/notebooks">Cancel</Link>
               </Button>
               <Button type="submit">
-                Create {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'}
+                Create{' '}
+                {type === 'folder'
+                  ? 'Folder'
+                  : type === 'diagram'
+                  ? 'Diagram'
+                  : 'Notebook'}
               </Button>
             </div>
           </form>

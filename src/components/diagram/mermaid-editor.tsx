@@ -31,7 +31,6 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
   ),
 });
 
-
 interface MermaidDiagramData {
   code: string;
   theme?: string;
@@ -53,7 +52,7 @@ const THEMES = ['default', 'forest', 'dark', 'neutral'] as const;
 type MermaidTheme = (typeof THEMES)[number];
 
 // Monaco Editor theme mapping
-const getMonacoTheme = (isDark: boolean) => isDark ? 'vs-dark' : 'vs-light';
+const getMonacoTheme = (isDark: boolean) => (isDark ? 'vs-dark' : 'vs-light');
 
 // Mermaid theme mapping based on app theme
 const getMermaidTheme = (isDark: boolean, selectedTheme: MermaidTheme) => {
@@ -62,7 +61,11 @@ const getMermaidTheme = (isDark: boolean, selectedTheme: MermaidTheme) => {
   return selectedTheme;
 };
 
-export function MermaidEditor({ projectId, projectName, initialData }: MermaidEditorProps) {
+export function MermaidEditor({
+  projectId,
+  projectName,
+  initialData,
+}: MermaidEditorProps) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -70,7 +73,8 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
 
   const [code, setCode] = useState(initialData?.code || DEFAULT_CODE);
   const [theme, setTheme] = useState<MermaidTheme>(
-    (initialData?.theme as MermaidTheme) && THEMES.includes(initialData?.theme as MermaidTheme)
+    (initialData?.theme as MermaidTheme) &&
+      THEMES.includes(initialData?.theme as MermaidTheme)
       ? (initialData?.theme as MermaidTheme)
       : 'default'
   );
@@ -99,14 +103,15 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
       startOnLoad: false,
       securityLevel: 'loose',
       theme: effectiveTheme,
-      darkMode: isDarkMode
+      darkMode: isDarkMode,
     });
   }, [theme, isDarkMode]);
 
   useEffect(() => {
     let cancelled = false;
     const effectiveTheme = getMermaidTheme(isDarkMode, theme);
-    const fallbackBackground = effectiveTheme === 'dark' ? '#333333' : '#ffffff';
+    const fallbackBackground =
+      effectiveTheme === 'dark' ? '#333333' : '#ffffff';
 
     setPreviewBackground(fallbackBackground);
     const timeout = window.setTimeout(async () => {
@@ -121,13 +126,7 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
         });
       };
       try {
-        const { svg } = await mermaid.render(
-          renderId,
-          code,
-          undefined,
-          undefined,
-          { theme: effectiveTheme }
-        );
+        const { svg } = await mermaid.render(renderId, code);
         if (!cancelled) {
           setRenderedSvg(svg);
           setRenderError(null);
@@ -138,7 +137,9 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
         cleanupMermaidArtifacts();
       } catch (error) {
         if (!cancelled) {
-          setRenderError((error as Error).message ?? 'Failed to render diagram');
+          setRenderError(
+            (error as Error).message ?? 'Failed to render diagram'
+          );
           setPreviewBackground(fallbackBackground);
         }
         cleanupMermaidArtifacts();
@@ -284,7 +285,10 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
           .filter((rule) => rule && !/max-width/i.test(rule));
 
         mergedStyle.push('width: 100%', 'height: auto', 'display: block');
-        svgElement.setAttribute('style', Array.from(new Set(mergedStyle)).join('; '));
+        svgElement.setAttribute(
+          'style',
+          Array.from(new Set(mergedStyle)).join('; ')
+        );
         svgElement.setAttribute('preserveAspectRatio', 'xMinYMin meet');
 
         const serializer = new XMLSerializer();
@@ -321,7 +325,10 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
 
     const handleMove = (moveEvent: PointerEvent) => {
       const delta = moveEvent.clientX - startX;
-      const nextRatio = Math.min(0.8, Math.max(0.2, startRatio + delta / width));
+      const nextRatio = Math.min(
+        0.8,
+        Math.max(0.2, startRatio + delta / width)
+      );
       setSplitRatio(nextRatio);
     };
 
@@ -340,7 +347,11 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
     <div className="h-screen w-screen flex flex-col">
       <div className="bg-white dark:bg-black border-b border-gray-200 dark:border-zinc-800 px-4 py-2 flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" size="sm" onClick={() => router.push('/notebooks')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push('/notebooks')}
+          >
             <ArrowLeftIcon className="w-4 h-4 mr-2" /> Back to Notebooks
           </Button>
           <div className="flex items-center space-x-2 h-8">
@@ -360,7 +371,11 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
                 >
                   <CheckIcon className="w-4 h-4" />
                 </Button>
-                <Button size="icon" variant="ghost" onClick={handleCancelEditing}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={handleCancelEditing}
+                >
                   <XIcon className="w-4 h-4" />
                 </Button>
               </div>
@@ -369,7 +384,11 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
                 <h1 className="text-lg font-semibold text-gray-900 dark:text-zinc-100 h-8 flex items-center">
                   {editedName}
                 </h1>
-                <Button size="icon" variant="ghost" onClick={handleStartEditing}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={handleStartEditing}
+                >
                   <PencilIcon className="w-4 h-4" />
                 </Button>
               </>
@@ -378,7 +397,10 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
         </div>
         <div className="flex items-center space-x-3">
           <div className="flex items-center space-x-2 text-sm text-gray-600">
-            <label htmlFor="mermaid-theme" className="text-xs uppercase tracking-wide text-gray-500 dark:text-zinc-400">
+            <label
+              htmlFor="mermaid-theme"
+              className="text-xs uppercase tracking-wide text-gray-500 dark:text-zinc-400"
+            >
               Theme
             </label>
             <select
@@ -404,7 +426,11 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
               Last saved: {lastSaved.toLocaleTimeString()}
             </span>
           )}
-          {saveError && <span className="text-xs text-red-500 dark:text-red-400">{saveError}</span>}
+          {saveError && (
+            <span className="text-xs text-red-500 dark:text-red-400">
+              {saveError}
+            </span>
+          )}
 
           <Button
             variant="outline"
@@ -436,9 +462,12 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
           style={{ flexBasis: `${splitRatio * 100}%`, minWidth: 0 }}
         >
           <div className="px-4 py-3 border-b border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900">
-            <h2 className="text-sm font-semibold text-gray-700 dark:text-zinc-300">Diagram Definition</h2>
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-zinc-300">
+              Diagram Definition
+            </h2>
             <p className="text-xs text-gray-500 dark:text-zinc-400">
-              Powered by Monaco Editor with Mermaid syntax highlighting. Write Mermaid syntax and preview in real time.
+              Powered by Monaco Editor with Mermaid syntax highlighting. Write
+              Mermaid syntax and preview in real time.
             </p>
           </div>
           <div className="flex-1">
@@ -453,7 +482,9 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
               }}
               theme={getMonacoTheme(isDarkMode)}
               beforeMount={async (monaco) => {
-                const { registerMermaidLanguage } = await import('@/lib/monaco-config');
+                const { registerMermaidLanguage } = await import(
+                  '@/lib/monaco-config'
+                );
                 registerMermaidLanguage(monaco);
               }}
               onMount={() => setEditorMounted(true)}
@@ -494,14 +525,18 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
           style={{ flexBasis: `${(1 - splitRatio) * 100}%`, minWidth: 0 }}
         >
           <div className="px-4 py-3 border-b border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-700 dark:text-zinc-300">Live Preview</h2>
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-zinc-300">
+              Live Preview
+            </h2>
             <div className="flex items-center space-x-2">
               {renderError ? (
                 <span className="text-xs font-medium text-red-500 dark:text-red-400">
                   Rendering error
                 </span>
               ) : (
-                <span className="text-xs text-gray-500 dark:text-zinc-400">Updates as you type</span>
+                <span className="text-xs text-gray-500 dark:text-zinc-400">
+                  Updates as you type
+                </span>
               )}
             </div>
           </div>
@@ -510,7 +545,10 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
             style={{ backgroundColor: previewBackground }}
           >
             {renderError ? (
-              <div className="h-full flex items-center justify-center p-4" style={{ backgroundColor: previewBackground }}>
+              <div
+                className="h-full flex items-center justify-center p-4"
+                style={{ backgroundColor: previewBackground }}
+              >
                 <pre className="bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-sm rounded p-3 whitespace-pre-wrap max-w-full">
                   {renderError}
                 </pre>
@@ -556,7 +594,11 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
                     <TransformComponent
                       wrapperClass="w-full h-full"
                       contentClass="w-full h-full"
-                      wrapperStyle={{ width: '100%', height: '100%', display: 'block' }}
+                      wrapperStyle={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'block',
+                      }}
                       contentStyle={{
                         width: '100%',
                         height: '100%',
@@ -571,7 +613,7 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
                         style={{
                           display: 'block',
                           width: '100%',
-                          height: '100%'
+                          height: '100%',
                         }}
                       />
                     </TransformComponent>
