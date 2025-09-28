@@ -9,6 +9,7 @@ import { useTheme } from 'next-themes';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -19,6 +20,7 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
   RotateCwIcon,
+  MessageSquareIcon,
 } from 'lucide-react';
 
 // Dynamically import Monaco Editor to avoid SSR issues
@@ -30,6 +32,11 @@ const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
     </div>
   ),
 });
+
+// Import AI components
+import { AiChatPanel } from '@/components/ai/ai-chat-panel';
+import { AiErrorBoundary } from '@/components/ai/ai-error-boundary';
+import { useAiMermaid } from '@/hooks/use-ai-mermaid';
 
 interface MermaidDiagramData {
   code: string;
@@ -92,10 +99,33 @@ export function MermaidEditor({
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(projectName);
   const [previewBackground, setPreviewBackground] = useState<string>('#ffffff');
+  const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
 
   useEffect(() => {
     setEditedName(projectName);
   }, [projectName]);
+
+  // AI mermaid integration
+  const { addMermaidCode, isProcessing } = useAiMermaid({
+    onSuccess: (mermaidCode) => {
+      setCode(mermaidCode);
+      setIsDirty(true);
+      setSaveError(null);
+    },
+    onError: (error) => {
+      console.error('Failed to add mermaid diagram:', error);
+    },
+  });
+
+  // Handle AI diagram addition
+  const handleDiagramAdd = useCallback((mermaidCode: string, messageId: string) => {
+    addMermaidCode(mermaidCode);
+  }, [addMermaidCode]);
+
+  // Toggle AI panel
+  const handleToggleAiPanel = () => {
+    setIsAiPanelOpen(!isAiPanelOpen);
+  };
 
   useEffect(() => {
     const effectiveTheme = getMermaidTheme(isDarkMode, theme);
@@ -432,6 +462,21 @@ export function MermaidEditor({
             </span>
           )}
 
+          {/* AI Panel Toggle Button */}
+          <Button
+            onClick={handleToggleAiPanel}
+            size="sm"
+            variant={isAiPanelOpen ? "default" : "outline"}
+            className={cn(
+              "flex items-center",
+              isAiPanelOpen && "bg-blue-600 text-white hover:bg-blue-700"
+            )}
+            title="Toggle AI Assistant"
+          >
+            <MessageSquareIcon className="w-4 h-4" />
+            <span>AI Assistant</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -453,10 +498,15 @@ export function MermaidEditor({
         </div>
       </div>
 
-      <div
-        ref={containerRef}
-        className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-gray-50 dark:bg-black"
-      >
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Main Content Area */}
+        <div
+          ref={containerRef}
+          className={cn(
+            "flex-1 flex flex-col lg:flex-row overflow-hidden bg-gray-50 dark:bg-black transition-all duration-300 ease-in-out",
+            isAiPanelOpen ? "mr-96 md:mr-[500px]" : "mr-0"
+          )}
+        >
         <div
           className="flex flex-col flex-grow border-b border-gray-200 dark:border-zinc-700 lg:border-b-0 lg:border-r lg:border-gray-200 dark:lg:border-zinc-700"
           style={{ flexBasis: `${splitRatio * 100}%`, minWidth: 0 }}
@@ -623,6 +673,32 @@ export function MermaidEditor({
             )}
           </div>
         </div>
+        </div>
+
+        {/* AI Chat Panel */}
+        <AiErrorBoundary>
+          <AiChatPanel
+            notebookId={projectId}
+            isOpen={isAiPanelOpen}
+            onToggle={handleToggleAiPanel}
+            onDiagramAdd={handleDiagramAdd}
+            currentMermaidCode={code}
+          />
+        </AiErrorBoundary>
+
+        {/* Loading overlay for mermaid processing */}
+        {isProcessing && (
+          <div className="absolute inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50">
+            <div className="bg-white dark:bg-zinc-900 rounded-lg p-6 shadow-xl border border-gray-200 dark:border-zinc-700">
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                <span className="text-gray-900 dark:text-gray-100 font-medium">
+                  Processing mermaid diagram...
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

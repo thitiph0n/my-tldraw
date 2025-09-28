@@ -203,6 +203,38 @@ export function DrawingCanvas({
     setIsAiPanelOpen(!isAiPanelOpen);
   };
 
+  // Get current drawing context for AI
+  const getCurrentDrawingContext = useCallback(() => {
+    if (!editorRef) return undefined;
+
+    try {
+      const allShapes = editorRef.getCurrentPageShapes();
+      if (allShapes.length === 0) return undefined;
+
+      // Create a simple description of the current drawing
+      const shapeDescriptions = allShapes.map(shape => {
+        if (shape.type === 'geo') {
+          return `${shape.props.geo} shape with text: "${shape.props.text || 'no text'}"`;
+        } else if (shape.type === 'text') {
+          return `text: "${shape.props.text}"`;
+        } else if (shape.type === 'arrow') {
+          return `arrow connecting shapes`;
+        } else if (shape.type === 'line') {
+          return `line shape`;
+        } else if (shape.type === 'draw') {
+          return `hand-drawn line`;
+        } else {
+          return `${shape.type} shape`;
+        }
+      });
+
+      return `Current drawing contains: ${shapeDescriptions.join(', ')}`;
+    } catch (error) {
+      console.error('Error getting drawing context:', error);
+      return undefined;
+    }
+  }, [editorRef]);
+
   // Set up auto-save interval
   useEffect(() => {
     if (!editorRef) return;
@@ -396,6 +428,7 @@ export function DrawingCanvas({
             isOpen={isAiPanelOpen}
             onToggle={handleToggleAiPanel}
             onDiagramAdd={handleDiagramAdd}
+            currentMermaidCode={getCurrentDrawingContext()}
           />
         </AiErrorBoundary>
       </div>

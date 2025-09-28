@@ -17,6 +17,61 @@ export function AiChatMessage({ message, onDiagramAdd }: AiChatMessageProps) {
   const isUser = message.role === 'user';
   const hasDiagram = message.metadata?.mermaidCode;
 
+  // Format message content with beautiful code blocks
+  const formatMessageContent = (content: string) => {
+    return content.replace(
+      /```mermaid\n([\s\S]*?)\n```/g,
+      (match, code) => {
+        const cleanCode = code.trim();
+        return `\n\`\`\`mermaid\n${cleanCode}\n\`\`\`\n`;
+      }
+    );
+  };
+
+  // Simple markdown renderer for basic formatting
+  const renderMarkdown = (text: string) => {
+    const parts = [];
+    let currentIndex = 0;
+
+    // Pattern to match **bold**, *italic*, and `code`
+    const markdownRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+    let match;
+
+    while ((match = markdownRegex.exec(text)) !== null) {
+      // Add text before the match
+      if (match.index > currentIndex) {
+        parts.push(text.slice(currentIndex, match.index));
+      }
+
+      const matchedText = match[1];
+      if (matchedText.startsWith('**') && matchedText.endsWith('**')) {
+        // Bold text
+        parts.push(<strong key={match.index}>{matchedText.slice(2, -2)}</strong>);
+      } else if (matchedText.startsWith('*') && matchedText.endsWith('*')) {
+        // Italic text
+        parts.push(<em key={match.index}>{matchedText.slice(1, -1)}</em>);
+      } else if (matchedText.startsWith('`') && matchedText.endsWith('`')) {
+        // Inline code
+        parts.push(
+          <code key={match.index} className="bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded text-sm font-mono">
+            {matchedText.slice(1, -1)}
+          </code>
+        );
+      }
+
+      currentIndex = match.index + matchedText.length;
+    }
+
+    // Add remaining text
+    if (currentIndex < text.length) {
+      parts.push(text.slice(currentIndex));
+    }
+
+    return parts.length > 0 ? parts : [text];
+  };
+
+  const formattedContent = formatMessageContent(message.content);
+
   const handleCopyText = async () => {
     try {
       await navigator.clipboard.writeText(message.content);
@@ -35,7 +90,7 @@ export function AiChatMessage({ message, onDiagramAdd }: AiChatMessageProps) {
 
   return (
     <div className={cn(
-      "flex gap-3 max-w-full",
+      "flex gap-3 w-full",
       isUser ? "flex-row-reverse" : "flex-row"
     )}>
       {/* Avatar */}
@@ -52,25 +107,56 @@ export function AiChatMessage({ message, onDiagramAdd }: AiChatMessageProps) {
 
       {/* Message Content */}
       <div className={cn(
-        "flex-1 min-w-0",
+        "flex-1 min-w-0 max-w-[calc(100%-3rem)]",
         isUser ? "text-right" : "text-left"
       )}>
         {/* Message Bubble */}
         <div className={cn(
-          "inline-block max-w-[85%] p-3 rounded-lg text-sm break-words",
+          "p-3 rounded-lg text-sm break-words",
           isUser
-            ? "bg-blue-600 text-white rounded-br-sm"
-            : "bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-gray-100 rounded-bl-sm"
+            ? "inline-block max-w-[85%] bg-blue-600 text-white rounded-br-sm"
+            : "block w-full bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-gray-100 rounded-bl-sm"
         )}>
-          {/* Message Text */}
-          <div className="whitespace-pre-wrap">{message.content}</div>
-
-          {/* Diagram Preview */}
-          {hasDiagram && !isUser && (
-            <div className="mt-3 pt-3 border-t border-gray-200 dark:border-zinc-600">
-              <AiDiagramPreview mermaidCode={message.metadata!.mermaidCode!} />
-            </div>
-          )}
+          {/* Message Text with Beautiful Code Blocks */}
+          <div className="whitespace-pre-wrap">
+            {isUser ? (
+              // For user messages, show content with basic markdown formatting
+              <span>{renderMarkdown(message.content)}</span>
+            ) : (
+              // For AI messages, process and format code blocks with markdown
+              formattedContent.split(/(\n```mermaid\n[\s\S]*?\n```\n)/).map((part, index) => {
+                if (part.match(/\n```mermaid\n[\s\S]*?\n```\n/)) {
+                  const codeMatch = part.match(/\n```mermaid\n([\s\S]*?)\n```\n/);
+                  if (codeMatch) {
+                    const code = codeMatch[1].trim();
+                    return (
+                      <div key={index} className="my-3 w-full">
+                        <div className="bg-gray-900 dark:bg-gray-800 rounded-lg overflow-hidden w-full">
+                          <div className="flex items-center justify-between px-3 py-2 bg-gray-800 dark:bg-gray-700 border-b border-gray-700">
+                            <span className="text-xs font-medium text-gray-300">mermaid</span>
+                            <Button
+                              onClick={() => navigator.clipboard.writeText(code)}
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-gray-400 hover:text-gray-200 flex-shrink-0"
+                            >
+                              <CopyIcon className="w-3 h-3" />
+                            </Button>
+                          </div>
+                          <div className="w-full overflow-x-auto">
+                            <pre className="p-3 text-[10px] leading-tight text-gray-100 whitespace-pre min-w-0" style={{fontSize: '10px'}}>
+                              <code className="block break-all">{code}</code>
+                            </pre>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+                }
+                return <span key={index}>{renderMarkdown(part)}</span>;
+              })
+            )}
+          </div>
         </div>
 
         {/* Message Actions */}

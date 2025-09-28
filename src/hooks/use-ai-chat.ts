@@ -24,8 +24,8 @@ interface UseAiChatReturn {
   messages: ChatMessage[];
   isLoading: boolean;
   error: string | null;
-  sendMessage: (message: string, imageUrl?: string) => Promise<void>;
-  clearMessages: () => void;
+  sendMessage: (message: string, imageUrl?: string, context?: string) => Promise<void>;
+  clearMessages: () => Promise<void>;
   clearError: () => void;
   rateLimitInfo: RateLimitInfo | null;
 }
@@ -60,7 +60,7 @@ export function useAiChat(notebookId: string, options: UseAiChatOptions = {}): U
     }
   }, [notebookId]);
 
-  const sendMessage = useCallback(async (message: string, imageUrl?: string) => {
+  const sendMessage = useCallback(async (message: string, imageUrl?: string, context?: string) => {
     const trimmedMessage = message.trim();
     const normalizedMessage = trimmedMessage || (imageUrl ? 'Please analyze the attached image.' : '');
 
@@ -69,22 +69,41 @@ export function useAiChat(notebookId: string, options: UseAiChatOptions = {}): U
     setIsLoading(true);
     setError(null);
 
+    // Prepare the final message with context if provided
+    let finalMessage = normalizedMessage;
+    if (context && context.trim()) {
+      if (context.includes('Current drawing contains:')) {
+        // This is drawing context from tldraw canvas
+        finalMessage = `${context.trim()}\n\nUser request: ${normalizedMessage}`;
+      } else {
+        // This is mermaid code context
+        finalMessage = `Current diagram code:\n\`\`\`mermaid\n${context.trim()}\n\`\`\`\n\nUser request: ${normalizedMessage}`;
+      }
+    }
+
     // Create user message
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
-      content: normalizedMessage,
+      content: normalizedMessage, // Store original message for display
       timestamp: Date.now(),
       metadata: imageUrl ? { imageUrl } : undefined,
     };
 
-    // Optimistically add user message
-    setMessages(prev => [...prev, userMessage]);
+    // Optimistically add user message (check for duplicates)
+    setMessages(prev => {
+      const existingMessage = prev.find(msg => msg.id === userMessage.id);
+      if (existingMessage) {
+        console.warn('Duplicate user message detected, skipping:', userMessage.id);
+        return prev;
+      }
+      return [...prev, userMessage];
+    });
 
     try {
       const requestBody: AiChatRequest = {
         notebookId,
-        message: normalizedMessage,
+        message: finalMessage, // Send enriched message with context
         messageType: imageUrl ? 'image' : 'text',
         imageUrl,
         conversationHistory: [...messages, userMessage],
@@ -115,7 +134,16 @@ export function useAiChat(notebookId: string, options: UseAiChatOptions = {}): U
               diagramType: aiResponse.message.metadata.diagramType as 'flowchart' | 'sequence' | 'state' | 'entity_relationship' | 'class' | undefined,
             } : undefined,
           };
-          setMessages(prev => [...prev, completeMessage]);
+
+          // Check for duplicates before adding
+          setMessages(prev => {
+            const existingMessage = prev.find(msg => msg.id === completeMessage.id);
+            if (existingMessage) {
+              console.warn('Duplicate message detected, skipping:', completeMessage.id);
+              return prev;
+            }
+            return [...prev, completeMessage];
+          });
         }
 
         if (aiResponse.rateLimitInfo) {
@@ -155,10 +183,28 @@ export function useAiChat(notebookId: string, options: UseAiChatOptions = {}): U
     }
   }, [notebookId, messages, options]);
 
-  const clearMessages = useCallback(() => {
-    setMessages([]);
-    setError(null);
-  }, []);
+  const clearMessages = useCallback(async () => {
+    try {
+      // Call API to clear chat history from database
+      const response = await fetch(`/api/ai/history/${notebookId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to clear chat history');
+      }
+
+      // Clear local state only after successful API call
+      setMessages([]);
+      setError(null);
+    } catch (error) {
+      console.error('Failed to clear chat history:', error);
+      // Still clear local state even if API call fails
+      setMessages([]);
+      setError(null);
+      options.onError?.('Failed to clear chat history from server, but cleared locally');
+    }
+  }, [notebookId, options]);
 
   const clearError = useCallback(() => {
     setError(null);

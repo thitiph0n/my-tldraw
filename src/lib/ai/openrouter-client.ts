@@ -1,4 +1,9 @@
-import { openRouterRequestSchema, openRouterResponseSchema, type OpenRouterRequest, type OpenRouterResponse } from './schemas';
+import {
+  openRouterRequestSchema,
+  openRouterResponseSchema,
+  type OpenRouterRequest,
+  type OpenRouterResponse,
+} from './schemas';
 
 interface OpenRouterClientConfig {
   apiKey: string;
@@ -16,11 +21,13 @@ export class OpenRouterClient {
   constructor(config: OpenRouterClientConfig) {
     this.apiKey = config.apiKey;
     this.baseUrl = config.baseUrl || 'https://openrouter.ai/api/v1';
-    this.defaultModel = config.defaultModel || 'anthropic/claude-3-haiku';
+    this.defaultModel = config.defaultModel || 'x-ai/grok-4-fast:free';
     this.timeout = config.timeout || 30000; // 30 second timeout
   }
 
-  async createCompletion(request: Partial<OpenRouterRequest>): Promise<OpenRouterResponse> {
+  async createCompletion(
+    request: Partial<OpenRouterRequest>
+  ): Promise<OpenRouterResponse> {
     // Validate and merge with defaults
     const validatedRequest = openRouterRequestSchema.parse({
       model: this.defaultModel,
@@ -34,7 +41,7 @@ export class OpenRouterClient {
       const response = await fetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
+          Authorization: `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': 'https://draw.thitiphon.me',
           'X-Title': 'My TLDraw - AI Diagram Generator',
@@ -56,13 +63,14 @@ export class OpenRouterClient {
         } else if (response.status >= 500) {
           throw new Error('API_ERROR');
         } else {
-          throw new Error(`API request failed: ${response.status} ${errorText}`);
+          throw new Error(
+            `API request failed: ${response.status} ${errorText}`
+          );
         }
       }
 
       const data = await response.json();
       return openRouterResponseSchema.parse(data);
-
     } catch (error) {
       clearTimeout(timeoutId);
 
@@ -72,7 +80,14 @@ export class OpenRouterClient {
         }
 
         // Re-throw known error types
-        if (['RATE_LIMIT_EXCEEDED', 'UNAUTHORIZED', 'API_ERROR', 'TIMEOUT'].includes(error.message)) {
+        if (
+          [
+            'RATE_LIMIT_EXCEEDED',
+            'UNAUTHORIZED',
+            'API_ERROR',
+            'TIMEOUT',
+          ].includes(error.message)
+        ) {
           throw error;
         }
       }
@@ -82,32 +97,40 @@ export class OpenRouterClient {
     }
   }
 
-  async generateDiagram(prompt: string, conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = []): Promise<string> {
+  async generateDiagram(
+    prompt: string,
+    conversationHistory: Array<{
+      role: 'user' | 'assistant';
+      content: string;
+    }> = []
+  ): Promise<string> {
     const messages = [
       {
         role: 'system' as const,
-        content: `You are an expert diagram generator that converts natural language descriptions into Mermaid syntax. You specialize in creating clear, well-structured diagrams.
+        content: `You are a helpful AI assistant that creates Mermaid diagrams. You're knowledgeable, direct, and friendly.
 
-Rules:
-1. ONLY respond with valid Mermaid syntax
-2. Include the diagram type declaration (e.g., "flowchart TD", "sequenceDiagram", "stateDiagram-v2")
-3. Use clear, concise node labels without special characters
-4. Ensure proper syntax for the specified diagram type
-5. If the request is unclear, ask for clarification
-6. Supported types: flowchart, sequence, state, class, entity-relationship
+Your job is to help users create and modify diagrams by generating Mermaid syntax. Always be helpful and provide useful suggestions.
 
-Format your response as:
+Guidelines:
+- Generate clean, readable Mermaid code for diagrams
+- Support flowchart, sequence, state, class, and ER diagrams
+- Use descriptive labels that make sense
+- Be conversational and helpful, not overly formal
+- If something is unclear, offer helpful suggestions instead of just asking for clarification
+- Always include the diagram type (e.g., "flowchart TD", "sequenceDiagram")
+
+When you generate a diagram, format it like this:
 \`\`\`mermaid
-[diagram code here]
+[your diagram code]
 \`\`\`
 
-If you cannot create a diagram, explain why and suggest how the user can improve their request.`
+Be friendly and direct - no need to apologize or be overly cautious. Just help create great diagrams!`,
       },
       ...conversationHistory,
       {
         role: 'user' as const,
-        content: prompt
-      }
+        content: prompt,
+      },
     ];
 
     const response = await this.createCompletion({
@@ -123,7 +146,10 @@ If you cannot create a diagram, explain why and suggest how the user can improve
     return response.choices[0].message.content;
   }
 
-  async analyzeImage(imageDescription: string, imageUrl?: string): Promise<string> {
+  async analyzeImage(
+    imageDescription: string,
+    imageUrl?: string
+  ): Promise<string> {
     const content = imageUrl
       ? `Analyze this image and create a Mermaid diagram: ${imageUrl}\n\n${imageDescription}`
       : `Analyze this image description and create a Mermaid diagram: ${imageDescription}`;
@@ -131,26 +157,16 @@ If you cannot create a diagram, explain why and suggest how the user can improve
     const messages = [
       {
         role: 'system' as const,
-        content: `You are an expert at analyzing images and converting them into structured Mermaid diagrams.
+        content: `You analyze images and convert them to Mermaid diagrams. Look at the image, understand the flow and structure, then create equivalent Mermaid code.
 
-Your task:
-1. Analyze the uploaded image to identify diagram elements (shapes, arrows, text, relationships)
-2. Determine the most appropriate diagram type (flowchart, sequence, state, etc.)
-3. Convert the visual elements into equivalent Mermaid syntax
-4. Preserve the logical flow and relationships from the original
+Focus on the logical relationships and flow rather than exact visual details. Use clear labels and pick the best diagram type (flowchart, sequence, state, etc.).
 
-Guidelines:
-- Focus on the logical structure, not exact visual appearance
-- Use clear, descriptive labels for nodes and connections
-- If text in the image is unclear, use descriptive placeholder names
-- Maintain the overall flow direction from the original
-
-Respond with the Mermaid code in the same format as the diagram generator.`
+Just provide the Mermaid code - be direct and helpful!`,
       },
       {
         role: 'user' as const,
-        content
-      }
+        content,
+      },
     ];
 
     const response = await this.createCompletion({
@@ -166,19 +182,22 @@ Respond with the Mermaid code in the same format as the diagram generator.`
     return response.choices[0].message.content;
   }
 
-  async refineDiagram(currentMermaidCode: string, feedback: string, conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = []): Promise<string> {
+  async refineDiagram(
+    currentMermaidCode: string,
+    feedback: string,
+    conversationHistory: Array<{
+      role: 'user' | 'assistant';
+      content: string;
+    }> = []
+  ): Promise<string> {
     const messages = [
       {
         role: 'system' as const,
-        content: `You are helping refine an existing Mermaid diagram based on user feedback. You have access to the current diagram and the user's requested changes.
+        content: `You're helping modify an existing Mermaid diagram. Be helpful and direct - understand what the user wants and make the changes while keeping the diagram working well.
 
-Your task:
-1. Understand the requested modification
-2. Apply the change while maintaining diagram integrity
-3. Ensure the modified diagram still follows Mermaid syntax rules
-4. Preserve existing elements unless specifically asked to change them
+Just provide the complete updated Mermaid code in the proper format. Make the changes they asked for while keeping everything else intact unless they want it changed.
 
-Always provide the complete updated Mermaid code, not just the changes.`
+Be concise and helpful - no need for lengthy explanations unless they ask for them.`,
       },
       ...conversationHistory.slice(-4), // Include recent context
       {
@@ -190,8 +209,8 @@ ${currentMermaidCode}
 
 Requested changes: ${feedback}
 
-Please provide the updated Mermaid diagram.`
-      }
+Please provide the updated Mermaid diagram.`,
+      },
     ];
 
     const response = await this.createCompletion({

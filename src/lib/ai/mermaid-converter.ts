@@ -268,9 +268,62 @@ export class MermaidToTldrawConverter {
         const arrowId = createShapeId();
         shapeIds.push(arrowId);
 
-        const arrow = {
-          id: arrowId,
-          type: 'arrow' as const,
+        // For now, skip creating arrows and just create text labels for connections
+        // This avoids the complex arrow binding issues while still showing relationships
+        if (edge.label) {
+          const labelId = createShapeId();
+          shapeIds.push(labelId);
+
+          const labelX = (fromNode.x + toNode.x) / 2;
+          const labelY = (fromNode.y + toNode.y) / 2;
+
+          const textShape: TLGeoShape = {
+            id: labelId,
+            type: 'geo',
+            x: labelX - 30,
+            y: labelY - 10,
+            rotation: 0,
+            index: getIndexAbove('a3' as IndexKey),
+            parentId: editor.getCurrentPageId(),
+            isLocked: false,
+            opacity: 1,
+            meta: {
+              mermaidEdgeLabel: true,
+              generatedByAI: true,
+            },
+            props: {
+              w: 60,
+              h: 20,
+              geo: 'rectangle',
+              color: 'grey',
+              labelColor: 'black',
+              fill: 'none',
+              dash: 'draw',
+              size: 's',
+              font: 'draw',
+              align: 'middle',
+              verticalAlign: 'middle',
+              growY: 0,
+              url: '',
+              scale: 1,
+              richText: {
+                content: [{ type: 'text', text: edge.label }],
+                type: 'doc',
+              },
+            },
+            typeName: 'shape',
+          };
+
+          shapes.push(textShape);
+        }
+
+        // Create a simple line shape instead of arrow for better compatibility
+        const lineId = createShapeId();
+        shapeIds.push(lineId);
+
+        const lineShape = {
+          id: lineId,
+          type: 'line' as const,
           x: fromNode.x,
           y: fromNode.y,
           rotation: 0,
@@ -285,32 +338,17 @@ export class MermaidToTldrawConverter {
           props: {
             dash: 'draw' as const,
             size: 'm' as const,
-            fill: 'none' as const,
             color: 'black' as const,
-            labelColor: 'black' as const,
-            bend: 0,
-            start: {
-              type: 'binding' as const,
-              boundShapeId: fromNode.shapeId,
-              normalizedAnchor: { x: 0.5, y: 0.5 },
-              isExact: false,
-            },
-            end: {
-              type: 'binding' as const,
-              boundShapeId: toNode.shapeId,
-              normalizedAnchor: { x: 0.5, y: 0.5 },
-              isExact: false,
-            },
-            arrowheadStart: 'none' as const,
-            arrowheadEnd: 'arrow' as const,
-            text: edge.label || '',
-            labelPosition: 0.5,
-            font: 'draw' as const,
+            spline: 'line' as const,
+            points: [
+              { x: 0, y: 0 },
+              { x: toNode.x - fromNode.x, y: toNode.y - fromNode.y }
+            ],
           },
           typeName: 'shape' as const,
         };
 
-        shapes.push(arrow as TLShape);
+        shapes.push(lineShape as TLShape);
       }
     }
 

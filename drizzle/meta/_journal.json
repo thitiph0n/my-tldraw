@@ -15,6 +15,13 @@
       "when": 1757094781889,
       "tag": "0001_charming_wrecker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1759068889605,
+      "tag": "0002_lethal_guardian",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import mermaid from 'mermaid';
 import { Button } from '@/components/ui/button';
 import { EyeIcon, CodeIcon, AlertTriangleIcon } from 'lucide-react';
@@ -10,6 +10,22 @@ interface AiDiagramPreviewProps {
   mermaidCode: string;
   className?: string;
 }
+
+// Helper function to clean mermaid code
+const cleanMermaidCode = (code: string): string => {
+  let cleanCode = code.trim();
+
+  // Remove markdown code blocks if they exist
+  const codeBlockMatch = cleanCode.match(/```mermaid\s*([\s\S]*?)\s*```/i);
+  if (codeBlockMatch) {
+    cleanCode = codeBlockMatch[1].trim();
+  }
+
+  // Remove any remaining backticks at the start/end
+  cleanCode = cleanCode.replace(/^```\w*\s*/, '').replace(/\s*```$/, '').trim();
+
+  return cleanCode;
+};
 
 export function AiDiagramPreview({
   mermaidCode,
@@ -21,56 +37,16 @@ export function AiDiagramPreview({
   const mermaidRef = useRef<HTMLDivElement>(null);
   const codeRef = useRef<HTMLPreElement>(null);
 
-  useEffect(() => {
-    // Initialize Mermaid with configuration
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: 'default',
-      themeVariables: {
-        primaryColor: '#3b82f6',
-        primaryTextColor: '#1f2937',
-        primaryBorderColor: '#e5e7eb',
-        lineColor: '#6b7280',
-        secondaryColor: '#f3f4f6',
-        tertiaryColor: '#ffffff',
-        fontFamily: '"Inter", sans-serif',
-      },
-      flowchart: {
-        htmlLabels: true,
-        curve: 'basis',
-        padding: 10,
-      },
-      sequence: {
-        diagramMarginX: 50,
-        diagramMarginY: 10,
-        actorMargin: 50,
-        width: 150,
-        height: 65,
-        boxMargin: 10,
-        boxTextMargin: 5,
-        noteMargin: 10,
-        messageMargin: 35,
-      },
-      gantt: {
-        titleTopMargin: 25,
-        barHeight: 20,
-        fontSize: 11,
-        gridLineStartPadding: 35,
-        leftPadding: 75,
-        topPadding: 50,
-        rightPadding: 35,
-      },
-    });
-  }, []);
+  // Don't initialize mermaid here - it should already be initialized by the main editor
+  // useEffect(() => {
+  //   // Mermaid initialization is handled by the main editor
+  // }, []);
 
-  useEffect(() => {
-    if (isPreviewMode && mermaidRef.current) {
-      renderMermaidDiagram();
+  const renderMermaidDiagram = useCallback(async () => {
+    if (!mermaidRef.current) {
+      console.log('No mermaid ref found');
+      return;
     }
-  }, [mermaidCode, isPreviewMode]);
-
-  const renderMermaidDiagram = async () => {
-    if (!mermaidRef.current) return;
 
     setIsLoading(true);
     setError(null);
@@ -79,13 +55,28 @@ export function AiDiagramPreview({
       // Clear previous content
       mermaidRef.current.innerHTML = '';
 
+      // Clean and validate mermaid code
+      const cleanCode = cleanMermaidCode(mermaidCode);
+
+      console.log('AI Preview - Original mermaid code:', mermaidCode);
+      console.log('AI Preview - Cleaned mermaid code:', cleanCode);
+
+      if (!cleanCode) {
+        throw new Error('No mermaid code found after cleaning');
+      }
+
       // Generate unique ID for this diagram
-      const diagramId = `mermaid-${Date.now()}-${Math.random()
+      const diagramId = `ai-preview-${Date.now()}-${Math.random()
         .toString(36)
         .substr(2, 9)}`;
 
+      console.log('AI Preview - Rendering with ID:', diagramId);
+
+      // Don't re-initialize mermaid - use existing configuration from main editor
       // Validate and render the diagram
-      const { svg } = await mermaid.render(diagramId, mermaidCode);
+      const { svg } = await mermaid.render(diagramId, cleanCode);
+
+      console.log('AI Preview - Rendered SVG length:', svg.length);
 
       if (mermaidRef.current) {
         mermaidRef.current.innerHTML = svg;
@@ -96,19 +87,30 @@ export function AiDiagramPreview({
           svgElement.style.maxWidth = '100%';
           svgElement.style.height = 'auto';
           svgElement.style.backgroundColor = 'transparent';
+          console.log('AI Preview - SVG styled successfully');
+        } else {
+          console.warn('AI Preview - No SVG element found in rendered content');
         }
       }
     } catch (err) {
-      console.error('Mermaid rendering error:', err);
+      console.error('AI Preview - Mermaid rendering error:', err);
       setError(err instanceof Error ? err.message : 'Failed to render diagram');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [mermaidCode]);
+
+  useEffect(() => {
+    if (isPreviewMode && mermaidRef.current && mermaidCode) {
+      renderMermaidDiagram();
+    }
+  }, [mermaidCode, isPreviewMode, renderMermaidDiagram]);
+
 
   const copyCode = async () => {
     try {
-      await navigator.clipboard.writeText(mermaidCode);
+      const cleanCode = cleanMermaidCode(mermaidCode);
+      await navigator.clipboard.writeText(cleanCode);
     } catch (error) {
       console.error('Failed to copy code:', error);
     }
@@ -183,7 +185,7 @@ export function AiDiagramPreview({
               ref={codeRef}
               className="p-4 text-xs text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-zinc-900 overflow-auto max-h-40 whitespace-pre-wrap font-mono"
             >
-              {mermaidCode}
+              {cleanMermaidCode(mermaidCode)}
             </pre>
             <Button
               onClick={copyCode}

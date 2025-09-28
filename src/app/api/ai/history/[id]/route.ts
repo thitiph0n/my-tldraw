@@ -42,7 +42,8 @@ export async function GET(request: NextRequest, context: any) {
       );
     }
 
-    const notebookId = context?.params?.id as string | undefined;
+    const params = await context?.params;
+    const notebookId = params?.id as string | undefined;
 
     if (!notebookId) {
       return NextResponse.json(
@@ -126,7 +127,8 @@ export async function DELETE(request: NextRequest, context: any) {
       );
     }
 
-    const notebookId = context?.params?.id as string | undefined;
+    const params = await context?.params;
+    const notebookId = params?.id as string | undefined;
 
     if (!notebookId) {
       return NextResponse.json(
@@ -201,7 +203,8 @@ export async function PUT(request: NextRequest, context: any) {
       );
     }
 
-    const notebookId = context?.params?.id as string | undefined;
+    const params = await context?.params;
+    const notebookId = params?.id as string | undefined;
     const body = await request.json();
 
     const updateSchema = z.object({

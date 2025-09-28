@@ -46,8 +46,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://seed.line.me" />
+        <link rel="stylesheet" href="https://seed.line.me/index_th.css" />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased font-line-seed`}
+        style={{ fontFamily: 'LINESeedSansTH, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}
       >
         <ThemeProvider
           attribute="class"

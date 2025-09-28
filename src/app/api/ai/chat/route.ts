@@ -167,6 +167,7 @@ export async function POST(request: NextRequest) {
 
     const openRouter = new OpenRouterClient({
       apiKey: openRouterApiKey,
+      defaultModel: process.env.OPENROUTER_DEFAULT_MODEL,
     });
 
     const startTime = Date.now();
@@ -265,15 +266,9 @@ export async function POST(request: NextRequest) {
           : undefined,
       };
 
-      // Update conversation history
+      // Update conversation history (conversationHistory already includes the user message)
       const updatedHistory = [
         ...conversationHistory,
-        {
-          id: generateKebabId(),
-          role: 'user' as const,
-          content: validatedRequest.message,
-          timestamp: Date.now(),
-        },
         responseMessage,
       ];
 

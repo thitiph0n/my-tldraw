@@ -31,8 +31,8 @@
 	"kv_namespaces": [
 		{
 			"binding": "CHAT_STORAGE",
-			"id": "YOUR_DEV_KV_NAMESPACE_ID",
-			"preview_id": "YOUR_DEV_KV_NAMESPACE_ID"
+			"id": "b8f8f43d405b46fea2c3400f7f6a1e4e",
+			"preview_id": "b8f8f43d405b46fea2c3400f7f6a1e4e"
 		}
 	],
 	"assets": {
@@ -68,8 +68,8 @@
 			"kv_namespaces": [
 				{
 					"binding": "CHAT_STORAGE",
-					"id": "YOUR_PROD_KV_NAMESPACE_ID",
-					"preview_id": "YOUR_PROD_KV_NAMESPACE_ID"
+					"id": "b8f8f43d405b46fea2c3400f7f6a1e4e",
+					"preview_id": "b8f8f43d405b46fea2c3400f7f6a1e4e"
 				}
 			]
 		}
