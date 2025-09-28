@@ -183,7 +183,7 @@ export function DrawingCanvas({
   };
 
   // Handle AI diagram addition
-  const handleDiagramAdd = useCallback(async (mermaidCode: string, messageId: string) => {
+  const handleDiagramAdd = useCallback(async (mermaidCode: string, _messageId: string) => {
     if (!editorRef) {
       console.error('Editor not available');
       return;
@@ -214,9 +214,11 @@ export function DrawingCanvas({
       // Create a simple description of the current drawing
       const shapeDescriptions = allShapes.map(shape => {
         if (shape.type === 'geo') {
-          return `${shape.props.geo} shape with text: "${shape.props.text || 'no text'}"`;
+          const geoProps = shape.props as { geo?: string; text?: string };
+          return `${geoProps.geo || 'geometric'} shape with text: "${geoProps.text || 'no text'}"`;
         } else if (shape.type === 'text') {
-          return `text: "${shape.props.text}"`;
+          const textProps = shape.props as { text?: string };
+          return `text: "${textProps.text || 'no text'}"`;
         } else if (shape.type === 'arrow') {
           return `arrow connecting shapes`;
         } else if (shape.type === 'line') {
