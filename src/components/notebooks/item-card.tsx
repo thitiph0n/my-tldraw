@@ -44,7 +44,7 @@ export function ItemCard({ project }: ItemCardProps) {
   }
 
   return (
-    <Card className={`group hover:shadow-md transition-shadow ${isPending ? 'opacity-50' : ''}`}>
+    <Card className={`group hover:shadow-md transition-shadow bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-700 ${isPending ? 'opacity-50' : ''}`}>
       <CardContent className="p-4">
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center space-x-3 flex-1 min-w-0">
@@ -67,14 +67,14 @@ export function ItemCard({ project }: ItemCardProps) {
             )}
             
             <div className="min-w-0 flex-1">
-              <Link 
+              <Link
                 href={href}
-                className="block text-sm font-medium text-gray-900 hover:text-blue-600 truncate"
+                className="block text-sm font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 truncate"
               >
                 {project.name}
               </Link>
               {project.description && (
-                <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
                   {project.description}
                 </p>
               )}
@@ -83,20 +83,26 @@ export function ItemCard({ project }: ItemCardProps) {
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button 
-                variant="ghost" 
+              <Button
+                variant="ghost"
                 size="icon"
-                className="opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8"
+                className="opacity-0 group-hover:opacity-100 data-[state=open]:opacity-100 transition-opacity h-8 w-8 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
               >
                 <MoreHorizontalIcon className="w-4 h-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setEditModalOpen(true)}>
+            <DropdownMenuContent align="end" className="bg-white dark:bg-zinc-900 border-gray-200 dark:border-zinc-700">
+              <DropdownMenuItem
+                onClick={() => setEditModalOpen(true)}
+                className="text-gray-900 dark:text-zinc-100 hover:bg-gray-100 dark:hover:bg-zinc-800"
+              >
                 <EditIcon className="w-4 h-4 mr-2" />
                 Rename
               </DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive" onClick={handleDelete}>
+              <DropdownMenuItem
+                className="text-destructive hover:bg-red-50 dark:hover:bg-red-900/20"
+                onClick={handleDelete}
+              >
                 <TrashIcon className="w-4 h-4 mr-2" />
                 Delete
               </DropdownMenuItem>
@@ -104,7 +110,7 @@ export function ItemCard({ project }: ItemCardProps) {
           </DropdownMenu>
         </div>
         
-        <div className="flex items-center justify-between text-xs text-gray-500">
+        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
           <span className="capitalize">{project.type}</span>
           {project.updatedAt && (
             <span>{formatDistanceToNow(new Date(project.updatedAt), { addSuffix: true })}</span>

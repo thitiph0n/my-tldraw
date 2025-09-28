@@ -3,7 +3,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Tldraw, TLAssetStore, Editor, TLStoreSnapshot } from 'tldraw';
 import { useRouter } from 'next/navigation';
-import { SaveIcon, PencilIcon, CheckIcon, XIcon } from 'lucide-react';
+import { SaveIcon, PencilIcon, CheckIcon, XIcon, ArrowLeftIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import 'tldraw/tldraw.css';
 
 interface DrawingCanvasProps {
@@ -94,6 +96,10 @@ export function DrawingCanvas({
   );
 
   // Auto-save functionality
+  useEffect(() => {
+    setEditedName(projectName);
+  }, [projectName]);
+
   const handleAutoSave = useCallback(async () => {
     if (!editorRef) return;
 
@@ -138,7 +144,8 @@ export function DrawingCanvas({
 
       if (response.ok) {
         setIsEditingName(false);
-        // You might want to update the URL or refresh the page to reflect the new name
+        setEditedName(editedName.trim());
+        router.refresh();
       } else {
         console.error('Failed to update project name');
       }
@@ -152,7 +159,7 @@ export function DrawingCanvas({
     setEditedName(projectName);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       handleSaveName();
     } else if (e.key === 'Escape') {
@@ -233,49 +240,53 @@ export function DrawingCanvas({
   return (
     <div className="h-full w-full flex flex-col">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between flex-shrink-0">
+      <div className="bg-white dark:bg-black border-b border-gray-200 dark:border-zinc-800 px-4 py-2 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center space-x-4">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => router.push('/notebooks')}
-            className="text-blue-600 hover:text-blue-800 text-sm font-medium cursor-pointer"
+            className="flex items-center"
           >
-            ← Back to Notebooks
-          </button>
+            <ArrowLeftIcon className="w-4 h-4 mr-2" /> Back to Notebooks
+          </Button>
           <div className="flex items-center space-x-2 h-8">
             {isEditingName ? (
               <div className="flex items-center space-x-2">
-                <input
-                  type="text"
+                <Input
                   value={editedName}
                   onChange={(e) => setEditedName(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="text-lg font-semibold text-gray-900 border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-blue-500 h-8"
+                  className="h-8 w-[220px]"
                   autoFocus
                 />
-                <button
+                <Button
+                  size="icon"
+                  variant="ghost"
                   onClick={handleSaveName}
-                  className="text-green-600 hover:text-green-800 cursor-pointer flex items-center justify-center h-8 w-8"
                 >
                   <CheckIcon className="w-4 h-4" />
-                </button>
-                <button
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
                   onClick={handleCancelEditing}
-                  className="text-red-600 hover:text-red-800 cursor-pointer flex items-center justify-center h-8 w-8"
                 >
                   <XIcon className="w-4 h-4" />
-                </button>
+                </Button>
               </div>
             ) : (
               <>
-                <h1 className="text-lg font-semibold text-gray-900 h-8 flex items-center">
+                <h1 className="text-lg font-semibold text-gray-900 dark:text-zinc-100 h-8 flex items-center">
                   {editedName}
                 </h1>
-                <button
+                <Button
+                  size="icon"
+                  variant="ghost"
                   onClick={handleStartEditing}
-                  className="text-gray-400 hover:text-gray-600 cursor-pointer flex items-center justify-center h-8 w-8"
                 >
                   <PencilIcon className="w-4 h-4" />
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -283,17 +294,18 @@ export function DrawingCanvas({
 
         <div className="flex items-center space-x-3">
           {lastSyncTime && (
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-gray-500 dark:text-zinc-400">
               Last saved: {lastSyncTime.toLocaleTimeString()}
             </span>
           )}
-          <button
+          <Button
+            size="sm"
             onClick={handleAutoSave}
-            className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 flex items-center space-x-2 cursor-pointer"
+            className="flex items-center"
           >
             <SaveIcon className="w-4 h-4" />
             <span>Save</span>
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import dynamic from 'next/dynamic';
 import mermaid from 'mermaid';
 import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
+import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import {
   ArrowLeftIcon,
@@ -14,7 +16,21 @@ import {
   RotateCcwIcon,
   SaveIcon,
   XIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  RotateCwIcon,
 } from 'lucide-react';
+
+// Dynamically import Monaco Editor to avoid SSR issues
+const MonacoEditor = dynamic(() => import('@monaco-editor/react'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+      <div className="text-gray-500 dark:text-gray-400">Loading editor...</div>
+    </div>
+  ),
+});
+
 
 interface MermaidDiagramData {
   code: string;
@@ -36,14 +52,33 @@ const DEFAULT_CODE = `graph TD
 const THEMES = ['default', 'forest', 'dark', 'neutral'] as const;
 type MermaidTheme = (typeof THEMES)[number];
 
+// Monaco Editor theme mapping
+const getMonacoTheme = (isDark: boolean) => isDark ? 'vs-dark' : 'vs-light';
+
+// Mermaid theme mapping based on app theme
+const getMermaidTheme = (isDark: boolean, selectedTheme: MermaidTheme) => {
+  if (selectedTheme === 'dark') return 'dark';
+  if (selectedTheme === 'default' && isDark) return 'dark';
+  return selectedTheme;
+};
+
 export function MermaidEditor({ projectId, projectName, initialData }: MermaidEditorProps) {
   const router = useRouter();
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  const isDarkMode = mounted ? resolvedTheme === 'dark' : false;
+
   const [code, setCode] = useState(initialData?.code || DEFAULT_CODE);
   const [theme, setTheme] = useState<MermaidTheme>(
     (initialData?.theme as MermaidTheme) && THEMES.includes(initialData?.theme as MermaidTheme)
       ? (initialData?.theme as MermaidTheme)
       : 'default'
   );
+  const [editorMounted, setEditorMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [renderedSvg, setRenderedSvg] = useState<string>('');
   const [renderError, setRenderError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -52,34 +87,61 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
   const [isDirty, setIsDirty] = useState(false);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(projectName);
+  const [previewBackground, setPreviewBackground] = useState<string>('#ffffff');
 
   useEffect(() => {
     setEditedName(projectName);
   }, [projectName]);
 
   useEffect(() => {
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'loose', theme });
-  }, [theme]);
+    const effectiveTheme = getMermaidTheme(isDarkMode, theme);
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'loose',
+      theme: effectiveTheme,
+      darkMode: isDarkMode
+    });
+  }, [theme, isDarkMode]);
 
   useEffect(() => {
     let cancelled = false;
+    const effectiveTheme = getMermaidTheme(isDarkMode, theme);
+    const fallbackBackground = effectiveTheme === 'dark' ? '#333333' : '#ffffff';
+
+    setPreviewBackground(fallbackBackground);
     const timeout = window.setTimeout(async () => {
+      const renderId = `mermaid-diagram-${Date.now()}`;
+      const cleanupMermaidArtifacts = () => {
+        const idsToRemove = [renderId, `i${renderId}`, `d${renderId}`];
+        idsToRemove.forEach((targetId) => {
+          const element = document.getElementById(targetId);
+          if (element) {
+            element.remove();
+          }
+        });
+      };
       try {
         const { svg } = await mermaid.render(
-          `mermaid-diagram-${Date.now()}`,
+          renderId,
           code,
           undefined,
           undefined,
-          { theme }
+          { theme: effectiveTheme }
         );
         if (!cancelled) {
           setRenderedSvg(svg);
           setRenderError(null);
+          const siteConfig = mermaid.mermaidAPI?.getSiteConfig?.();
+          const backgroundColor = siteConfig?.themeVariables?.background;
+          setPreviewBackground(backgroundColor ?? fallbackBackground);
         }
+        cleanupMermaidArtifacts();
       } catch (error) {
         if (!cancelled) {
           setRenderError((error as Error).message ?? 'Failed to render diagram');
+          setPreviewBackground(fallbackBackground);
         }
+        cleanupMermaidArtifacts();
       }
     }, 250);
 
@@ -87,7 +149,7 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
       cancelled = true;
       window.clearTimeout(timeout);
     };
-  }, [code, theme]);
+  }, [code, theme, isDarkMode]);
 
   const handleSave = useCallback(async () => {
     if (isSaving) return;
@@ -189,13 +251,60 @@ export function MermaidEditor({ projectId, projectName, initialData }: MermaidEd
     }
   };
 
-const handleReset = () => {
-  setCode(DEFAULT_CODE);
-  setSaveError(null);
-  setIsDirty(true);
-};
+  const handleReset = () => {
+    setCode(DEFAULT_CODE);
+    setSaveError(null);
+    setIsDirty(true);
+  };
 
-  const preview = useMemo(() => ({ __html: renderedSvg }), [renderedSvg]);
+  const preview = useMemo(() => {
+    if (!renderedSvg) return { __html: '' };
+
+    const normalizeSvg = (input: string) => {
+      try {
+        if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
+          return null;
+        }
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(input, 'image/svg+xml');
+        const svgElement = doc.querySelector('svg');
+
+        if (!svgElement) {
+          return null;
+        }
+
+        svgElement.removeAttribute('width');
+        svgElement.removeAttribute('height');
+
+        const existingStyle = svgElement.getAttribute('style') ?? '';
+        const mergedStyle = existingStyle
+          .split(';')
+          .map((rule) => rule.trim())
+          .filter((rule) => rule && !/max-width/i.test(rule));
+
+        mergedStyle.push('width: 100%', 'height: auto', 'display: block');
+        svgElement.setAttribute('style', Array.from(new Set(mergedStyle)).join('; '));
+        svgElement.setAttribute('preserveAspectRatio', 'xMinYMin meet');
+
+        const serializer = new XMLSerializer();
+        return serializer.serializeToString(svgElement);
+      } catch (error) {
+        console.error('Failed to normalize Mermaid SVG output', error);
+        return null;
+      }
+    };
+
+    const normalisedSvg = normalizeSvg(renderedSvg);
+    const svgMarkup = normalisedSvg ?? renderedSvg;
+
+    return {
+      __html: `<style>
+        .mermaid-diagram-container svg { width: 100% !important; height: auto !important; max-width: none !important; }
+        .mermaid-diagram-container g { transform-origin: top left !important; }
+      </style>${svgMarkup}`,
+    };
+  }, [renderedSvg]);
   const containerRef = useRef<HTMLDivElement>(null);
   const [splitRatio, setSplitRatio] = useState(0.5);
 
@@ -229,7 +338,7 @@ const handleReset = () => {
 
   return (
     <div className="h-screen w-screen flex flex-col">
-      <div className="bg-white border-b border-gray-200 px-4 py-2 flex items-center justify-between">
+      <div className="bg-white dark:bg-black border-b border-gray-200 dark:border-zinc-800 px-4 py-2 flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <Button variant="ghost" size="sm" onClick={() => router.push('/notebooks')}>
             <ArrowLeftIcon className="w-4 h-4 mr-2" /> Back to Notebooks
@@ -257,7 +366,7 @@ const handleReset = () => {
               </div>
             ) : (
               <>
-                <h1 className="text-lg font-semibold text-gray-900 h-8 flex items-center">
+                <h1 className="text-lg font-semibold text-gray-900 dark:text-zinc-100 h-8 flex items-center">
                   {editedName}
                 </h1>
                 <Button size="icon" variant="ghost" onClick={handleStartEditing}>
@@ -269,7 +378,7 @@ const handleReset = () => {
         </div>
         <div className="flex items-center space-x-3">
           <div className="flex items-center space-x-2 text-sm text-gray-600">
-            <label htmlFor="mermaid-theme" className="text-xs uppercase tracking-wide text-gray-500">
+            <label htmlFor="mermaid-theme" className="text-xs uppercase tracking-wide text-gray-500 dark:text-zinc-400">
               Theme
             </label>
             <select
@@ -280,7 +389,7 @@ const handleReset = () => {
                 setSaveError(null);
                 setIsDirty(true);
               }}
-              className="border border-gray-300 rounded px-2 py-1 text-sm"
+              className="border border-gray-300 dark:border-zinc-600 rounded px-2 py-1 text-sm bg-white dark:bg-zinc-900 text-gray-900 dark:text-zinc-100"
             >
               {THEMES.map((option) => (
                 <option key={option} value={option}>
@@ -291,11 +400,11 @@ const handleReset = () => {
           </div>
 
           {lastSaved && (
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-gray-500 dark:text-zinc-400">
               Last saved: {lastSaved.toLocaleTimeString()}
             </span>
           )}
-          {saveError && <span className="text-xs text-red-500">{saveError}</span>}
+          {saveError && <span className="text-xs text-red-500 dark:text-red-400">{saveError}</span>}
 
           <Button
             variant="outline"
@@ -320,31 +429,52 @@ const handleReset = () => {
 
       <div
         ref={containerRef}
-        className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-gray-50"
+        className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-gray-50 dark:bg-black"
       >
         <div
-          className="flex flex-col flex-grow border-b border-gray-200 lg:border-b-0 lg:border-r lg:border-gray-200"
+          className="flex flex-col flex-grow border-b border-gray-200 dark:border-zinc-700 lg:border-b-0 lg:border-r lg:border-gray-200 dark:lg:border-zinc-700"
           style={{ flexBasis: `${splitRatio * 100}%`, minWidth: 0 }}
         >
-          <div className="px-4 py-3 border-b border-gray-200 bg-white">
-            <h2 className="text-sm font-semibold text-gray-700">Diagram Definition</h2>
-            <p className="text-xs text-gray-500">
-              Powered by the Mermaid Live Editor. Write Mermaid syntax on the left and preview in real time on the right.
+          <div className="px-4 py-3 border-b border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-zinc-300">Diagram Definition</h2>
+            <p className="text-xs text-gray-500 dark:text-zinc-400">
+              Powered by Monaco Editor with Mermaid syntax highlighting. Write Mermaid syntax and preview in real time.
             </p>
           </div>
-          <Textarea
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-              setSaveError(null);
-              setIsDirty(true);
-            }}
-            className="flex-1 resize-y rounded-none border-0 focus-visible:ring-0 font-mono text-sm"
-          />
+          <div className="flex-1">
+            <MonacoEditor
+              height="100%"
+              defaultLanguage="mermaid"
+              value={code}
+              onChange={(value) => {
+                setCode(value || '');
+                setSaveError(null);
+                setIsDirty(true);
+              }}
+              theme={getMonacoTheme(isDarkMode)}
+              beforeMount={async (monaco) => {
+                const { registerMermaidLanguage } = await import('@/lib/monaco-config');
+                registerMermaidLanguage(monaco);
+              }}
+              onMount={() => setEditorMounted(true)}
+              options={{
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                fontSize: 14,
+                fontFamily: 'var(--font-geist-mono)',
+                lineNumbers: 'on',
+                folding: true,
+                wordWrap: 'on',
+                automaticLayout: true,
+                tabSize: 2,
+                insertSpaces: true,
+              }}
+            />
+          </div>
         </div>
 
         <div
-          className="hidden lg:block w-1 bg-gray-200 cursor-col-resize hover:bg-gray-300 transition-colors"
+          className="hidden lg:block w-1 bg-gray-200 dark:bg-zinc-700 cursor-col-resize hover:bg-gray-300 dark:hover:bg-zinc-600 transition-colors"
           onPointerDown={handleResizeStart}
           onDoubleClick={handleResizeDoubleClick}
           onKeyDown={(event) => {
@@ -363,21 +493,91 @@ const handleReset = () => {
           className="flex flex-col flex-grow"
           style={{ flexBasis: `${(1 - splitRatio) * 100}%`, minWidth: 0 }}
         >
-          <div className="px-4 py-3 border-b border-gray-200 bg-white flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-700">Live Preview</h2>
-            {renderError ? (
-              <span className="text-xs text-red-500">{renderError}</span>
-            ) : (
-              <span className="text-xs text-gray-500">Updates as you type</span>
-            )}
+          <div className="px-4 py-3 border-b border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-gray-700 dark:text-zinc-300">Live Preview</h2>
+            <div className="flex items-center space-x-2">
+              {renderError ? (
+                <span className="text-xs font-medium text-red-500 dark:text-red-400">
+                  Rendering error
+                </span>
+              ) : (
+                <span className="text-xs text-gray-500 dark:text-zinc-400">Updates as you type</span>
+              )}
+            </div>
           </div>
-          <div className="flex-1 overflow-auto p-4">
+          <div
+            className="flex-1 overflow-hidden relative"
+            style={{ backgroundColor: previewBackground }}
+          >
             {renderError ? (
-              <pre className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded p-3 whitespace-pre-wrap">
-                {renderError}
-              </pre>
+              <div className="h-full flex items-center justify-center p-4" style={{ backgroundColor: previewBackground }}>
+                <pre className="bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-sm rounded p-3 whitespace-pre-wrap max-w-full">
+                  {renderError}
+                </pre>
+              </div>
             ) : (
-              <div dangerouslySetInnerHTML={preview} className="max-w-full" />
+              <TransformWrapper
+                initialScale={1}
+                minScale={0.1}
+                maxScale={5}
+                wheel={{ step: 0.1 }}
+                pinch={{ step: 5 }}
+                doubleClick={{ mode: 'reset' }}
+                panning={{ velocityDisabled: true }}
+              >
+                {({ zoomIn, zoomOut, resetTransform }) => (
+                  <div className="relative w-full h-full">
+                    <div className="absolute top-4 right-4 z-20 flex space-x-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => zoomIn()}
+                        className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border-gray-200 dark:border-gray-600"
+                      >
+                        <ZoomInIcon className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => zoomOut()}
+                        className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border-gray-200 dark:border-gray-600"
+                      >
+                        <ZoomOutIcon className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => resetTransform()}
+                        className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border-gray-200 dark:border-gray-600"
+                      >
+                        <RotateCwIcon className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <TransformComponent
+                      wrapperClass="w-full h-full"
+                      contentClass="w-full h-full"
+                      wrapperStyle={{ width: '100%', height: '100%', display: 'block' }}
+                      contentStyle={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'block',
+                        backgroundColor: previewBackground,
+                        padding: '1rem',
+                      }}
+                    >
+                      <div
+                        dangerouslySetInnerHTML={preview}
+                        className="w-full h-full select-none mermaid-diagram-container"
+                        style={{
+                          display: 'block',
+                          width: '100%',
+                          height: '100%'
+                        }}
+                      />
+                    </TransformComponent>
+                  </div>
+                )}
+              </TransformWrapper>
             )}
           </div>
         </div>
