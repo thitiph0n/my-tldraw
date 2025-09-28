@@ -3,9 +3,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Tldraw, TLAssetStore, Editor, TLStoreSnapshot } from 'tldraw';
 import { useRouter } from 'next/navigation';
-import { SaveIcon, PencilIcon, CheckIcon, XIcon, ArrowLeftIcon } from 'lucide-react';
+import { SaveIcon, PencilIcon, CheckIcon, XIcon, ArrowLeftIcon, MessageSquareIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AiChatPanel } from '@/components/ai/ai-chat-panel';
+import { AiErrorBoundary } from '@/components/ai/ai-error-boundary';
+import { useAiDiagram } from '@/hooks/use-ai-diagram';
+import { cn } from '@/lib/utils';
 import 'tldraw/tldraw.css';
 
 interface DrawingCanvasProps {
@@ -25,8 +29,19 @@ export function DrawingCanvas({
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(projectName);
+  const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
 
   const [editorRef, setEditorRef] = useState<Editor | null>(null);
+
+  // AI diagram integration
+  const { addDiagramToCanvas, isConverting } = useAiDiagram({
+    onSuccess: (shapeIds) => {
+      console.log('Successfully added diagram with shapes:', shapeIds);
+    },
+    onError: (error) => {
+      console.error('Failed to add diagram to canvas:', error);
+    },
+  });
 
   // Custom asset store for R2 uploads - memoized to prevent re-creation
   const assetStore: TLAssetStore = useMemo(
@@ -167,6 +182,27 @@ export function DrawingCanvas({
     }
   };
 
+  // Handle AI diagram addition
+  const handleDiagramAdd = useCallback(async (mermaidCode: string, messageId: string) => {
+    if (!editorRef) {
+      console.error('Editor not available');
+      return;
+    }
+
+    try {
+      await addDiagramToCanvas(editorRef, mermaidCode);
+      // Auto-save after adding diagram
+      handleAutoSave();
+    } catch (error) {
+      console.error('Failed to add diagram to canvas:', error);
+    }
+  }, [editorRef, addDiagramToCanvas, handleAutoSave]);
+
+  // Toggle AI panel
+  const handleToggleAiPanel = () => {
+    setIsAiPanelOpen(!isAiPanelOpen);
+  };
+
   // Set up auto-save interval
   useEffect(() => {
     if (!editorRef) return;
@@ -238,9 +274,9 @@ export function DrawingCanvas({
   };
 
   return (
-    <div className="h-full w-full flex flex-col">
+    <div className="h-full w-full flex flex-col relative">
       {/* Header */}
-      <div className="bg-white dark:bg-black border-b border-gray-200 dark:border-zinc-800 px-4 py-2 flex items-center justify-between flex-shrink-0">
+      <div className="bg-white dark:bg-black border-b border-gray-200 dark:border-zinc-800 px-4 py-2 flex items-center justify-between flex-shrink-0 relative z-20">
         <div className="flex items-center space-x-4">
           <Button
             variant="ghost"
@@ -298,10 +334,27 @@ export function DrawingCanvas({
               Last saved: {lastSyncTime.toLocaleTimeString()}
             </span>
           )}
+
+          {/* AI Panel Toggle Button */}
+          <Button
+            onClick={handleToggleAiPanel}
+            size="sm"
+            variant={isAiPanelOpen ? "default" : "outline"}
+            className={cn(
+              "flex items-center",
+              isAiPanelOpen && "bg-blue-600 text-white hover:bg-blue-700"
+            )}
+            title="Toggle AI Assistant"
+          >
+            <MessageSquareIcon className="w-4 h-4" />
+            <span>AI Assistant</span>
+          </Button>
+
           <Button
             size="sm"
             onClick={handleAutoSave}
             className="flex items-center"
+            disabled={isConverting}
           >
             <SaveIcon className="w-4 h-4" />
             <span>Save</span>
@@ -309,27 +362,57 @@ export function DrawingCanvas({
         </div>
       </div>
 
-      {/* Drawing Canvas */}
-      <div className="flex-grow w-full relative min-h-0">
-        {error ? (
-          <div className="flex items-center justify-center h-full w-full bg-gray-50">
-            <div className="text-center">
-              <div className="text-red-600 text-lg font-medium mb-2">
-                Error Loading Canvas
+      {/* Main Content Area */}
+      <div className="flex-grow w-full relative min-h-0 flex">
+        {/* Drawing Canvas */}
+        <div className={cn(
+          "flex-grow relative transition-all duration-300 ease-in-out",
+          isAiPanelOpen ? "mr-80 md:mr-96" : "mr-0"
+        )}>
+          {error ? (
+            <div className="flex items-center justify-center h-full w-full bg-gray-50">
+              <div className="text-center">
+                <div className="text-red-600 text-lg font-medium mb-2">
+                  Error Loading Canvas
+                </div>
+                <div className="text-gray-600 mb-4">{error}</div>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+                >
+                  Refresh Page
+                </button>
               </div>
-              <div className="text-gray-600 mb-4">{error}</div>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-              >
-                Refresh Page
-              </button>
+            </div>
+          ) : (
+            <Tldraw assets={assetStore} onMount={handleMount} />
+          )}
+        </div>
+
+        {/* AI Chat Panel */}
+        <AiErrorBoundary>
+          <AiChatPanel
+            notebookId={projectId}
+            isOpen={isAiPanelOpen}
+            onToggle={handleToggleAiPanel}
+            onDiagramAdd={handleDiagramAdd}
+          />
+        </AiErrorBoundary>
+      </div>
+
+      {/* Loading overlay for diagram conversion */}
+      {isConverting && (
+        <div className="absolute inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-zinc-900 rounded-lg p-6 shadow-xl border border-gray-200 dark:border-zinc-700">
+            <div className="flex items-center gap-3">
+              <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+              <span className="text-gray-900 dark:text-gray-100 font-medium">
+                Adding diagram to canvas...
+              </span>
             </div>
           </div>
-        ) : (
-          <Tldraw assets={assetStore} onMount={handleMount} />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

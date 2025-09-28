@@ -8,6 +8,7 @@ declare namespace Cloudflare {
 		DB: D1Database;
 		ASSETS: Fetcher;
 		ASSETS_BUCKET: R2Bucket;
+		CHAT_STORAGE: KVNamespace;
 	}
 }
 interface CloudflareEnv extends Cloudflare.Env {}

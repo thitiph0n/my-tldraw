@@ -28,6 +28,13 @@
 			"preview_bucket_name": "my-tldraw-assets-dev"
 		}
 	],
+	"kv_namespaces": [
+		{
+			"binding": "CHAT_STORAGE",
+			"id": "YOUR_DEV_KV_NAMESPACE_ID",
+			"preview_id": "YOUR_DEV_KV_NAMESPACE_ID"
+		}
+	],
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".open-next/assets"
@@ -56,6 +63,13 @@
 					"binding": "ASSETS_BUCKET",
 					"bucket_name": "my-tldraw-assets",
 					"preview_bucket_name": "my-tldraw-assets-dev"
+				}
+			],
+			"kv_namespaces": [
+				{
+					"binding": "CHAT_STORAGE",
+					"id": "YOUR_PROD_KV_NAMESPACE_ID",
+					"preview_id": "YOUR_PROD_KV_NAMESPACE_ID"
 				}
 			]
 		}
