@@ -3,13 +3,13 @@
 import { auth } from '@/lib/auth';
 import { getDbFromContext } from '@/lib/db-utils';
 import { projects } from '@/lib/db-schema';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and, isNull } from 'drizzle-orm';
 import ProjectsListClient from '@/app/notebooks/(list)/projects-list-client';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: "Notebooks • Draw • Thitiphon",
-  description: "Manage your drawing projects and notebooks. Create, organize, and access your digital drawings with cloud synchronization.",
+  description: "Manage your notebooks and folders. Create, organize, and access your digital notebooks with cloud synchronization.",
 };
 
 export default async function ProjectsPage() {
@@ -22,7 +22,12 @@ export default async function ProjectsPage() {
     const userProjects = await db
       .select()
       .from(projects)
-      .where(eq(projects.userId, session.user.id))
+      .where(
+        and(
+          eq(projects.userId, session.user.id),
+          isNull(projects.parentId)
+        )
+      )
       .orderBy(desc(projects.updatedAt));
 
     const serializedProjects = userProjects.map((project) => ({

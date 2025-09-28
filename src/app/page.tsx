@@ -7,7 +7,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: "Draw • Thitiphon",
-  description: "A web-based drawing application with cloud synchronization. Create, organize, and collaborate on digital drawings with seamless cloud backup.",
+  description: "A web-based notebook workspace with cloud synchronization. Create, organize, and collaborate on digital notebooks with seamless cloud backup.",
 };
 
 export default async function Home() {
@@ -48,18 +48,18 @@ export default async function Home() {
       <main className="container mx-auto px-4">
         <div className="text-center max-w-4xl mx-auto py-20">
           <h1 className="text-6xl font-bold text-black mb-8 leading-tight">
-            Digital drawing,<br />
+            Digital notebooks,<br />
             <span className="text-gray-600">simplified</span>
           </h1>
           <p className="text-xl text-gray-600 mb-12 max-w-2xl mx-auto leading-relaxed">
-            A clean, fast drawing application with cloud synchronization.
-            Create, organize, and access your drawings from anywhere.
+            A clean, fast notebook workspace with cloud synchronization.
+            Create, organize, and access your notebooks from anywhere.
           </p>
 
           <div className="flex justify-center space-x-4 mb-20">
             <Button size="lg" className="bg-black text-white hover:bg-gray-800" asChild>
               <Link href="/auth/signin">
-                Start Drawing
+                Start a Notebook
                 <ArrowRightIcon className="w-5 h-5 ml-2" />
               </Link>
             </Button>
@@ -73,7 +73,7 @@ export default async function Home() {
               </div>
               <h3 className="text-xl font-semibold mb-4 text-black">Powerful Tools</h3>
               <p className="text-gray-600 leading-relaxed">
-                Full-featured drawing canvas with pen, shapes, text, and more.
+                Full-featured canvas with pen, shapes, text, and more.
                 Everything you need for creative work.
               </p>
             </div>
@@ -84,7 +84,7 @@ export default async function Home() {
               </div>
               <h3 className="text-xl font-semibold mb-4 text-black">Smart Organization</h3>
               <p className="text-gray-600 leading-relaxed">
-                Organize drawings into projects and folders.
+                Organize notebooks into projects and folders.
                 Create structures that make sense for your workflow.
               </p>
             </div>
@@ -119,7 +119,7 @@ export default async function Home() {
               Ready to start creating?
             </h2>
             <p className="text-gray-600 mb-8 text-lg">
-              Sign in with your Google account and begin drawing immediately.
+              Sign in with your Google account and begin creating immediately.
               No setup required.
             </p>
             <Button size="lg" className="bg-black text-white hover:bg-gray-800" asChild>

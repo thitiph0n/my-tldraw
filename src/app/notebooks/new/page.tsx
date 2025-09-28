@@ -107,18 +107,18 @@ export default async function NewProjectPage({
             </span>
           ))}
           <span className="ml-1 text-gray-900 font-medium">
-            New {type === 'folder' ? 'Folder' : 'Drawing'}
+            New {type === 'folder' ? 'Folder' : 'Notebook'}
           </span>
         </nav>
       )}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">
-          Create New {type === 'folder' ? 'Folder' : 'Drawing'}
+          Create New {type === 'folder' ? 'Folder' : 'Notebook'}
         </h1>
         <p className="text-gray-600">
           {type === 'folder'
-            ? 'Create a folder to organize your drawings and other folders.'
-            : 'Create a new drawing project where you can sketch, diagram, and create.'}
+            ? 'Create a folder to organize your notebooks and other folders.'
+            : 'Create a new notebook where you can sketch, diagram, and create.'}
         </p>
       </div>
 
@@ -130,13 +130,13 @@ export default async function NewProjectPage({
           <form action={createProject} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name">
-                {type === 'folder' ? 'Folder' : 'Drawing'} Name *
+                {type === 'folder' ? 'Folder' : 'Notebook'} Name *
               </Label>
               <Input
                 id="name"
                 name="name"
                 placeholder={
-                  type === 'folder' ? 'My Folder' : 'Untitled Drawing'
+                  type === 'folder' ? 'My Folder' : 'Untitled Notebook'
                 }
                 required
                 className="w-full"
@@ -151,7 +151,7 @@ export default async function NewProjectPage({
                 placeholder={
                   type === 'folder'
                     ? 'Describe what this folder will contain...'
-                    : 'Describe your drawing project...'
+                    : 'Describe your notebook...'
                 }
                 rows={3}
                 className="w-full"
@@ -163,7 +163,7 @@ export default async function NewProjectPage({
                 <Link href="/notebooks">Cancel</Link>
               </Button>
               <Button type="submit">
-                Create {type === 'folder' ? 'Folder' : 'Drawing'}
+                Create {type === 'folder' ? 'Folder' : 'Notebook'}
               </Button>
             </div>
           </form>

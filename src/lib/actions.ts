@@ -1,10 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { projects } from './db-schema'
+import { assets, projects } from './db-schema'
 import { auth } from './auth'
 import { and, eq, inArray } from 'drizzle-orm'
 import { getDbFromContext } from './db-utils'
+import { getCloudflareContext } from '@opennextjs/cloudflare'
 
 // Helper function to recursively get all child project IDs
 async function getChildProjectIds(projectId: string, userId: string): Promise<string[]> {
@@ -49,6 +50,45 @@ export async function deleteProject(projectId: string) {
     if (projectToDelete.type === 'folder') {
       const descendantIds = await getChildProjectIds(projectId, userId)
       idsToDelete = idsToDelete.concat(descendantIds)
+    }
+
+    // Collect assets tied to the projects we are deleting
+    const projectAssets = idsToDelete.length
+      ? await db
+          .select()
+          .from(assets)
+          .where(and(inArray(assets.projectId, idsToDelete), eq(assets.userId, userId)))
+      : []
+
+    let r2Bucket: R2Bucket | null = null
+    try {
+      const { env } = getCloudflareContext()
+      r2Bucket = env?.ASSETS_BUCKET ?? null
+    } catch (error) {
+      console.warn('Cloudflare context unavailable during asset cleanup:', error)
+    }
+
+    if (projectAssets.length > 0) {
+      await Promise.all(
+        projectAssets.map(async (asset) => {
+          if (!r2Bucket || asset.url.startsWith('data:')) return
+
+          const extension = asset.fileName.split('.').pop() || ''
+          const objectKey = extension
+            ? `${asset.projectId}/${asset.id}.${extension}`
+            : `${asset.projectId}/${asset.id}`
+
+          try {
+            await r2Bucket.delete(objectKey)
+          } catch (error) {
+            console.error(`Failed to delete asset ${asset.id} from R2:`, error)
+          }
+        })
+      )
+
+      await db
+        .delete(assets)
+        .where(and(inArray(assets.id, projectAssets.map((asset) => asset.id)), eq(assets.userId, userId)))
     }
 
     // Delete the project and all its descendants

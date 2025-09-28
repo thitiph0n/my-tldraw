@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: DrawingPageProps): Promise<Me
     if (drawing) {
       return {
         title: `${drawing.name} • Draw • Thitiphon`,
-        description: `Drawing: ${drawing.name}${drawing.description ? ` - ${drawing.description}` : ''}`,
+        description: `Notebook: ${drawing.name}${drawing.description ? ` - ${drawing.description}` : ''}`,
       };
     }
   } catch (error) {
@@ -58,7 +58,7 @@ export default async function DrawingPage({ params }: DrawingPageProps) {
     redirect('/auth/signin');
   }
 
-  // Get the drawing project
+  // Get the notebook project
   const db = getDbFromContext();
   const [drawing] = await db
     .select()

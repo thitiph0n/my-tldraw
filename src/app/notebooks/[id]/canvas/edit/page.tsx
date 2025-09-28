@@ -25,7 +25,7 @@ export default async function EditDrawingPage({
     redirect('/auth/signin');
   }
 
-  // Get the drawing
+  // Get the notebook
   const db = getDbFromContext();
   const [drawing] = await db
     .select()
@@ -68,20 +68,20 @@ export default async function EditDrawingPage({
   return (
     <div className="max-w-2xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Edit Drawing</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Edit Notebook</h1>
         <p className="text-gray-600">
-          Update the drawing name and description.
+          Update the notebook name and description.
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Drawing Details</CardTitle>
+          <CardTitle>Notebook Details</CardTitle>
         </CardHeader>
         <CardContent>
           <form action={updateDrawing} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="name">Drawing Name *</Label>
+              <Label htmlFor="name">Notebook Name *</Label>
               <Input
                 id="name"
                 name="name"
@@ -97,7 +97,7 @@ export default async function EditDrawingPage({
                 id="description"
                 name="description"
                 defaultValue={drawing.description || ''}
-                placeholder="Describe your drawing..."
+                placeholder="Describe your notebook..."
                 rows={3}
                 className="w-full"
               />

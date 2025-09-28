@@ -17,7 +17,7 @@ export default async function SignInPage() {
             Welcome to tldraw
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
-            Sign in to access your drawings and projects
+            Sign in to access your notebooks and projects
           </p>
         </div>
 

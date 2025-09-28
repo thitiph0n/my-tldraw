@@ -31,7 +31,7 @@ export default function ProjectsListClient({
   }, [initialProjects, searchQuery]);
 
   const folders = filtered.filter((p) => p.type === 'folder');
-  const drawings = filtered.filter((p) => p.type === 'drawing');
+  const notebooks = filtered.filter((p) => p.type === 'drawing');
 
   return (
     <div className="space-y-6">
@@ -40,7 +40,7 @@ export default function ProjectsListClient({
           <h1 className="text-2xl font-bold text-gray-900">My Notebooks</h1>
           <p className="text-gray-600">
             {filtered.length} total items ({folders.length} folders,{' '}
-            {drawings.length} drawings)
+            {notebooks.length} notebooks)
           </p>
         </div>
         <div className="flex space-x-3">
@@ -53,7 +53,7 @@ export default function ProjectsListClient({
           <Button asChild>
             <Link href="/notebooks/new?type=drawing">
               <PlusIcon className="w-4 h-4 mr-2" />
-              New Drawing
+              New Notebook
             </Link>
           </Button>
         </div>
@@ -91,13 +91,13 @@ export default function ProjectsListClient({
               </div>
             </div>
           )}
-          {drawings.length > 0 && (
+          {notebooks.length > 0 && (
             <div>
               <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Drawings ({drawings.length})
+                Notebooks ({notebooks.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {drawings.map((p) => (
+                {notebooks.map((p) => (
                   <ItemCard
                     key={p.id}
                     project={{
@@ -132,12 +132,12 @@ export default function ProjectsListClient({
               No notebooks yet
             </h3>
             <p className="text-gray-600 mb-6">
-              Get started by creating your first drawing or organizing with
+              Get started by creating your first notebook or organizing with
               folders.
             </p>
             <div className="flex justify-center space-x-4">
               <Button asChild>
-                <Link href="/notebooks/new?type=drawing">Create Drawing</Link>
+                <Link href="/notebooks/new?type=drawing">Create Notebook</Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link href="/notebooks/new?type=folder">Create Folder</Link>

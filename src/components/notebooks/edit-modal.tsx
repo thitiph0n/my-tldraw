@@ -32,7 +32,7 @@ export function EditModal({ project, open, onOpenChange }: EditModalProps) {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
-  const itemType = project.type === 'folder' ? 'Folder' : 'Drawing'
+  const itemType = project.type === 'folder' ? 'Folder' : 'Notebook'
 
   async function handleSubmit(formData: FormData) {
     setIsLoading(true)

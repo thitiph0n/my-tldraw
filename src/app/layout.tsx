@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Draw • Thitiphon",
-  description: "A web-based drawing application with cloud synchronization. Create, organize, and collaborate on digital drawings with seamless cloud backup.",
-  keywords: ["drawing", "tldraw", "digital art", "cloud sync", "collaboration"],
+  description: "A web-based notebook workspace with cloud synchronization. Create, organize, and collaborate on digital notebooks with seamless cloud backup.",
+  keywords: ["notebook", "tldraw", "digital workspace", "cloud sync", "collaboration"],
   authors: [{ name: "Thitiphon" }],
   viewport: "width=device-width, initial-scale=1",
   robots: "index, follow",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Draw • Thitiphon",
-    description: "A web-based drawing application with cloud synchronization",
+    description: "A web-based notebook workspace with cloud synchronization",
     url: "https://draw.thitiphon.me",
     siteName: "Draw • Thitiphon",
     type: "website",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Draw • Thitiphon",
-    description: "A web-based drawing application with cloud synchronization",
+    description: "A web-based notebook workspace with cloud synchronization",
   },
 };
 

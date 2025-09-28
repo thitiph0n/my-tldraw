@@ -24,7 +24,7 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
   }
 
   const db = getDbFromContext()
-  // Get the item (must be a folder, drawings are handled by the layout)
+  // Get the item (must be a folder, notebooks are handled by the layout)
   const [item] = await db
     .select()
     .from(projects)
@@ -59,7 +59,7 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
   }))
 
   const subfolders = serializedContents.filter(p => p.type === 'folder')
-  const drawings = serializedContents.filter(p => p.type === 'drawing')
+  const notebooks = serializedContents.filter(p => p.type === 'drawing')
 
   return (
     <div className="space-y-6">
@@ -82,7 +82,7 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
               <p className="text-gray-600">{item.description}</p>
             )}
             <p className="text-sm text-gray-500 mt-1">
-              {serializedContents.length} items ({subfolders.length} folders, {drawings.length} drawings)
+              {serializedContents.length} items ({subfolders.length} folders, {notebooks.length} notebooks)
             </p>
           </div>
         </div>
@@ -97,7 +97,7 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
           <Button asChild>
             <Link href={`/notebooks/new?type=drawing&parent=${item.id}`}>
               <PlusIcon className="w-4 h-4 mr-2" />
-              New Drawing
+              New Notebook
             </Link>
           </Button>
         </div>
@@ -130,13 +130,13 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
             </div>
           )}
           
-          {drawings.length > 0 && (
+          {notebooks.length > 0 && (
             <div>
               <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Drawings ({drawings.length})
+                Notebooks ({notebooks.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {drawings.map((project) => (
+                {notebooks.map((project) => (
                   <ItemCard key={project.id} project={project} />
                 ))}
               </div>
@@ -153,11 +153,11 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
               Empty folder
             </h3>
             <p className="text-gray-600 mb-6">
-              This folder is empty. Add some drawings or create subfolders to organize your work.
+              This folder is empty. Add some notebooks or create subfolders to organize your work.
             </p>
             <div className="flex justify-center space-x-4">
               <Button asChild>
-                <Link href={`/notebooks/new?type=drawing&parent=${item.id}`}>Create Drawing</Link>
+                <Link href={`/notebooks/new?type=drawing&parent=${item.id}`}>Create Notebook</Link>
               </Button>
               <Button variant="outline" asChild>
                 <Link href={`/notebooks/new?type=folder&parent=${item.id}`}>Create Folder</Link>

@@ -29,7 +29,7 @@ export function NotebooksNav({ user }: NotebooksNavProps) {
 
         <div className="flex items-center space-x-4">
           <Button variant="outline" size="sm" asChild>
-            <Link href="/notebooks/new?type=drawing">New Drawing</Link>
+            <Link href="/notebooks/new?type=drawing">New Notebook</Link>
           </Button>
 
           <div className="flex items-center space-x-3">
