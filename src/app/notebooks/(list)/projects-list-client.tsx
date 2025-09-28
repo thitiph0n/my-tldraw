@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ItemCard } from '@/components/notebooks/item-card';
+import { NewNotebookMenu } from '@/components/notebooks/new-notebook-menu';
 import { PlusIcon, SearchIcon } from 'lucide-react';
 
 interface ProjectLike {
@@ -31,7 +32,9 @@ export default function ProjectsListClient({
   }, [initialProjects, searchQuery]);
 
   const folders = filtered.filter((p) => p.type === 'folder');
-  const notebooks = filtered.filter((p) => p.type === 'drawing');
+  const drawings = filtered.filter((p) => p.type === 'drawing');
+  const diagrams = filtered.filter((p) => p.type === 'diagram');
+  const notebooks = filtered.filter((p) => p.type !== 'folder');
 
   return (
     <div className="space-y-6">
@@ -40,7 +43,8 @@ export default function ProjectsListClient({
           <h1 className="text-2xl font-bold text-gray-900">My Notebooks</h1>
           <p className="text-gray-600">
             {filtered.length} total items ({folders.length} folders,{' '}
-            {notebooks.length} notebooks)
+            {notebooks.length} notebooks · {drawings.length} drawings · {diagrams.length}{' '}
+            diagrams)
           </p>
         </div>
         <div className="flex space-x-3">
@@ -50,12 +54,7 @@ export default function ProjectsListClient({
               New Folder
             </Link>
           </Button>
-          <Button asChild>
-            <Link href="/notebooks/new?type=drawing">
-              <PlusIcon className="w-4 h-4 mr-2" />
-              New Notebook
-            </Link>
-          </Button>
+          <NewNotebookMenu />
         </div>
       </div>
 
@@ -136,9 +135,7 @@ export default function ProjectsListClient({
               folders.
             </p>
             <div className="flex justify-center space-x-4">
-              <Button asChild>
-                <Link href="/notebooks/new?type=drawing">Create Notebook</Link>
-              </Button>
+              <NewNotebookMenu />
               <Button variant="outline" asChild>
                 <Link href="/notebooks/new?type=folder">Create Folder</Link>
               </Button>

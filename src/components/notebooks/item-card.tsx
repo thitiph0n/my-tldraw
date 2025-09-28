@@ -10,7 +10,7 @@ import {
   DropdownMenuItem, 
   DropdownMenuTrigger 
 } from '@/components/ui/dropdown-menu'
-import { FolderIcon, FileImageIcon, MoreHorizontalIcon, EditIcon, TrashIcon } from 'lucide-react'
+import { FolderIcon, FileImageIcon, WorkflowIcon, MoreHorizontalIcon, EditIcon, TrashIcon } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { EditModal } from './edit-modal'
 import { deleteProject } from '@/lib/actions'
@@ -30,6 +30,7 @@ interface ItemCardProps {
 
 export function ItemCard({ project }: ItemCardProps) {
   const isFolder = project.type === 'folder'
+  const isDiagram = project.type === 'diagram'
   const href = `/notebooks/${project.id}`
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
@@ -49,6 +50,8 @@ export function ItemCard({ project }: ItemCardProps) {
           <div className="flex items-center space-x-3 flex-1 min-w-0">
             {isFolder ? (
               <FolderIcon className="w-6 h-6 text-blue-600 flex-shrink-0" />
+            ) : isDiagram ? (
+              <WorkflowIcon className="w-6 h-6 text-purple-600 flex-shrink-0" />
             ) : (
               <div className="w-6 h-6 flex-shrink-0">
                 {project.thumbnailUrl ? (

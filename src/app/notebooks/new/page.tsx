@@ -28,7 +28,11 @@ export default async function NewProjectPage({
   }
 
   const { type: typeParam, parent: parentId } = await searchParams;
-  const type = typeParam === 'folder' ? 'folder' : 'drawing';
+  const allowedTypes = ['folder', 'drawing', 'diagram'] as const;
+  type ProjectType = (typeof allowedTypes)[number];
+  const type: ProjectType = allowedTypes.includes(typeParam as ProjectType)
+    ? (typeParam as ProjectType)
+    : 'drawing';
 
   // Build breadcrumbs if creating inside a folder
   let breadcrumbs: { id: string; name: string }[] = [];
@@ -79,7 +83,7 @@ export default async function NewProjectPage({
       userId: session!.user!.id,
       parentId: parentId || null,
       type,
-      data: type === 'drawing' ? null : null,
+      data: null,
     });
 
     redirect(`/notebooks/${projectId}`);
@@ -107,18 +111,20 @@ export default async function NewProjectPage({
             </span>
           ))}
           <span className="ml-1 text-gray-900 font-medium">
-            New {type === 'folder' ? 'Folder' : 'Notebook'}
+            New {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'}
           </span>
         </nav>
       )}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">
-          Create New {type === 'folder' ? 'Folder' : 'Notebook'}
+          Create New {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'}
         </h1>
         <p className="text-gray-600">
           {type === 'folder'
             ? 'Create a folder to organize your notebooks and other folders.'
-            : 'Create a new notebook where you can sketch, diagram, and create.'}
+            : type === 'diagram'
+              ? 'Create a new Mermaid diagram with live previews and cloud storage.'
+              : 'Create a new notebook where you can sketch, diagram, and create.'}
         </p>
       </div>
 
@@ -130,13 +136,17 @@ export default async function NewProjectPage({
           <form action={createProject} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name">
-                {type === 'folder' ? 'Folder' : 'Notebook'} Name *
+                {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'} Name *
               </Label>
               <Input
                 id="name"
                 name="name"
                 placeholder={
-                  type === 'folder' ? 'My Folder' : 'Untitled Notebook'
+                  type === 'folder'
+                    ? 'My Folder'
+                    : type === 'diagram'
+                      ? 'Untitled Diagram'
+                      : 'Untitled Notebook'
                 }
                 required
                 className="w-full"
@@ -151,7 +161,9 @@ export default async function NewProjectPage({
                 placeholder={
                   type === 'folder'
                     ? 'Describe what this folder will contain...'
-                    : 'Describe your notebook...'
+                    : type === 'diagram'
+                      ? 'Describe your diagram use case...'
+                      : 'Describe your notebook...'
                 }
                 rows={3}
                 className="w-full"
@@ -163,7 +175,7 @@ export default async function NewProjectPage({
                 <Link href="/notebooks">Cancel</Link>
               </Button>
               <Button type="submit">
-                Create {type === 'folder' ? 'Folder' : 'Notebook'}
+                Create {type === 'folder' ? 'Folder' : type === 'diagram' ? 'Diagram' : 'Notebook'}
               </Button>
             </div>
           </form>

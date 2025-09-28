@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ItemCard } from '@/components/notebooks/item-card'
+import { NewNotebookMenu } from '@/components/notebooks/new-notebook-menu'
 import { PlusIcon, SearchIcon, ArrowLeftIcon, FolderIcon } from 'lucide-react'
 
 interface NotebookPageProps {
@@ -59,7 +60,9 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
   }))
 
   const subfolders = serializedContents.filter(p => p.type === 'folder')
-  const notebooks = serializedContents.filter(p => p.type === 'drawing')
+  const drawings = serializedContents.filter(p => p.type === 'drawing')
+  const diagrams = serializedContents.filter(p => p.type === 'diagram')
+  const notebooks = serializedContents.filter(p => p.type !== 'folder')
 
   return (
     <div className="space-y-6">
@@ -82,7 +85,7 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
               <p className="text-gray-600">{item.description}</p>
             )}
             <p className="text-sm text-gray-500 mt-1">
-              {serializedContents.length} items ({subfolders.length} folders, {notebooks.length} notebooks)
+              {serializedContents.length} items ({subfolders.length} folders, {notebooks.length} notebooks · {drawings.length} drawings · {diagrams.length} diagrams)
             </p>
           </div>
         </div>
@@ -94,12 +97,7 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
               New Folder
             </Link>
           </Button>
-          <Button asChild>
-            <Link href={`/notebooks/new?type=drawing&parent=${item.id}`}>
-              <PlusIcon className="w-4 h-4 mr-2" />
-              New Notebook
-            </Link>
-          </Button>
+          <NewNotebookMenu parentId={item.id} />
         </div>
       </div>
 
@@ -156,9 +154,7 @@ export default async function NotebookPage({ params }: NotebookPageProps) {
               This folder is empty. Add some notebooks or create subfolders to organize your work.
             </p>
             <div className="flex justify-center space-x-4">
-              <Button asChild>
-                <Link href={`/notebooks/new?type=drawing&parent=${item.id}`}>Create Notebook</Link>
-              </Button>
+              <NewNotebookMenu parentId={item.id} />
               <Button variant="outline" asChild>
                 <Link href={`/notebooks/new?type=folder&parent=${item.id}`}>Create Folder</Link>
               </Button>

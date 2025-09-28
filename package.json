@@ -26,6 +26,7 @@
     "drizzle-kit": "^0.31.4",
     "drizzle-orm": "^0.44.5",
     "lucide-react": "^0.542.0",
+    "mermaid": "^11.4.1",
     "nanoid": "^5.1.5",
     "next": "15.4.6",
     "next-auth": "4.24.11",

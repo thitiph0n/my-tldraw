@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { User } from '@/lib/auth';
+import { NewNotebookMenu } from '@/components/notebooks/new-notebook-menu';
 
 interface NotebooksNavProps {
   user: User;
@@ -28,9 +29,7 @@ export function NotebooksNav({ user }: NotebooksNavProps) {
         </div>
 
         <div className="flex items-center space-x-4">
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/notebooks/new?type=drawing">New Notebook</Link>
-          </Button>
+          <NewNotebookMenu variant="outline" size="sm" />
 
           <div className="flex items-center space-x-3">
             <div className="text-sm text-gray-700">{user.name}</div>
